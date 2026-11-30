@@ -71,4 +71,5 @@ Eklenecek özellikler (onaylandı):
    değişimi ısı haritası olarak (Telegram), + haftanın sektör haberleri. Haber seçimi/özeti için LLM (Claude API anahtarı) önerildi,
    kullanıcı henüz karar vermedi; aynı anahtarla bilanço rakamları basın bülteninden anında okunabilir.
 5. Günlük özet mesajı (09:00 TSİ + ABD kapanış sonrası) — MVP 4. adım.
-6. Tiingo saatlik limiti (50/saat): ~112 sembolde ilk geçmiş çekimi birkaç saate yayılıyor; Actions'ta portföy öncelikli sırayla sorun değil.
+6. Panel notu: yerelde `uvicorn app.web:app --port 8001 --reload` ile açılıyor; 8000 portunda 30 Kas 22:41'den kalma eski bir sunucu (PID 26116) olabilir, eski kodla hata verir (kullanıcı kapatacak).
+7. Tiingo saatlik limiti (50/saat): ~112 sembolde ilk geçmiş çekimi birkaç saate yayılıyor; Actions'ta portföy öncelikli sırayla sorun değil.
