@@ -12,7 +12,9 @@
   .kpi .val { font-size: 22px; font-weight: 600; margin-top: 4px; }
   .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   table { border-collapse: collapse; width: 100%; white-space: nowrap; }
-  th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); }
+  th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  table { font-size: 13px; }
+  th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
   th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600;
        cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--panel); }
   th:hover { color: var(--text); }
@@ -123,7 +125,7 @@
       <td class="l" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% endif %}</td>
       <td data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
       <td data-v="{{ r.day_pct or 0 }}" class="{{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
-      <td class="t" data-v="{{ r.shares }}">{{ '%g' % r.shares }}</td>
+      <td class="t" data-v="{{ r.shares }}">{{ '%g' % (r.shares | round(3)) }}</td>
       <td class="t" data-v="{{ r.avg_cost }}">{{ r.avg_cost | money }}</td>
       <td class="t" data-v="{{ r.value or 0 }}">{{ r.value | money(0) }}</td>
       <td class="t" data-v="{{ r.weight or 0 }}">{{ r.weight | pct(False) }}</td>
