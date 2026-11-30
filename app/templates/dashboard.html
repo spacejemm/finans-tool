@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Portföy · finanstool{% endblock %}
+{% block body %}
+<style>
+  .bar { padding: 8px 12px; border-radius: 6px; margin-bottom: 16px; font-size: 13px;
+         border: 1px solid var(--line); background: var(--panel); }
+  .bar.ok::before { content: "● "; color: var(--up); }
+  .bar.stale { border-color: var(--warn); } .bar.stale::before { content: "● "; color: var(--warn); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 600; margin-top: 4px; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+  th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600;
+       cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--panel); }
+  th:hover { color: var(--text); }
+  th:first-child, td:first-child, th.l, td.l { text-align: left; }
+  tbody tr:hover { background: #1c2330; }
+  tbody tr:last-child td { border-bottom: none; }
+  .sym { font-weight: 600; }
+  .sub { color: var(--muted); font-size: 11px; margin-left: 6px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .b-cross_up { background: rgba(63,185,80,.15); color: var(--up); }
+  .b-cross_down { background: rgba(248,81,73,.15); color: var(--down); }
+  .b-critical { background: rgba(210,153,34,.18); color: var(--warn); }
+  .b-approaching { background: rgba(139,148,158,.15); color: var(--muted); }
+  .near { color: var(--warn); font-weight: 600; }
+  .legend { margin-top: 10px; font-size: 12px; }
+  h2.sec { font-size: 15px; margin: 28px 0 10px; }
+  .views { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+  .views button { border: none; border-radius: 0; }
+  .views button.on { background: var(--accent); color: #0d1117; font-weight: 600; }
+  body:not(.v-fund) .f { display: none; }
+  body.v-fund .t { display: none; }
+  .cal { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
+  .cal h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .cal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .cal li { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  .cal li.soon { border-color: var(--warn); }
+  .soon { color: var(--warn); font-weight: 600; }
+</style>
+
+<header>
+  <h1>Portföy</h1>
+  <div style="display:flex;gap:8px">
+    <a class="btn" href="/manage" style="text-decoration:none">Düzenle</a>
+    <form method="post" action="/logout"><button type="submit">Çıkış</button></form>
+  </div>
+</header>
+
+<div class="bar {{ 'stale' if v.stale else 'ok' }}">
+  {% if v.session_open %}<b>Seans açık</b>{% else %}Seans kapalı{% endif %}
+  {% if v.live_time %} · Canlı fiyat: Finnhub, {{ v.live_time }} TSİ ({{ v.live_count }} hisse){% endif %}
+  · Ortalamalar: Tiingo günlük kapanışlar (son {{ v.last_close_day.strftime('%d.%m.%Y') if v.last_close_day else '—' }}){% if v.live_time %} + bugünün canlı fiyatı{% endif %}
+  {% if v.stale %} · <b>veri beklenenden eski</b>{% endif %}
+  {% if v.session_open %}<span class="muted"> · sayfa her 60 sn yenilenir</span>{% endif %}
+</div>
+{% if v.session_open %}<script>setTimeout(() => location.reload(), 60000);</script>{% endif %}
+
+{% set pnl = v.total_value - v.total_cost %}
+<div class="kpis">
+  <div class="kpi"><div class="label">Toplam değer</div><div class="val">{{ v.total_value | money(0) }}</div></div>
+  <div class="kpi"><div class="label">Son gün</div>
+    <div class="val {{ 'up' if v.day_change >= 0 else 'down' }}">{{ '+' if v.day_change >= 0 }}{{ v.day_change | money(0) }}</div></div>
+  <div class="kpi"><div class="label">Toplam K/Z</div>
+    <div class="val {{ 'up' if pnl >= 0 else 'down' }}">{{ '+' if pnl >= 0 }}{{ pnl | money(0) }}
+      <span class="muted" style="font-size:14px">{{ ((pnl / v.total_cost * 100) if v.total_cost else 0) | pct }}</span></div></div>
+  <div class="kpi"><div class="label">Pozisyon</div><div class="val">{{ v.rows | length }}</div></div>
+</div>
+
+<div class="cal">
+  <h2>Yaklaşan bilançolar · 30 gün</h2>
+  {% if v.calendar %}<ul>
+  {% for r in v.calendar %}
+    <li class="{{ 'soon' if r.earn_left <= 7 }}"><span class="sym">{{ r.symbol }}</span>{% if r.watch %} <span class="muted" title="takip listesi">👁</span>{% endif %}
+      {{ r.earn_day.strftime('%d.%m') }} · {{ 'bugün' if r.earn_left == 0 else ('yarın' if r.earn_left == 1 else r.earn_left ~ ' gün') }}
+      <span class="muted">· {{ r.earn_hour }}</span></li>
+  {% endfor %}
+  </ul>{% else %}<span class="muted">Önümüzdeki 30 günde bilanço yok.</span>{% endif %}
+  <div class="legend muted">Kaynak: Finnhub bilanço takvimi{% if v.earnings_fetched %} (son güncelleme {{ v.earnings_fetched }} TSİ){% else %} · henüz çekilmedi: python -m app.jobs.check_earnings{% endif %}. Tarihler ABD saatine göre.</div>
+</div>
+
+<div class="views" role="group" aria-label="Görünüm">
+  <button type="button" data-view="sum">Özet</button><button type="button" data-view="fund">Temel</button>
+</div>
+<span class="muted" style="font-size:12px;margin-left:8px">Temel metrikler: Finnhub{% if v.fundamentals_fetched %} ({{ v.fundamentals_fetched }} TSİ){% else %} · henüz çekilmedi: python -m app.jobs.update_fundamentals{% endif %}</span>
+
+<div class="tablewrap">
+<table class="sortable">
+  <thead><tr>
+    <th class="l" data-type="text">Hisse</th>
+    <th class="l" data-type="text">Durum</th>
+    <th data-type="num">Fiyat</th>
+    <th data-type="num">Gün %</th>
+    <th class="t" data-type="num">Adet</th>
+    <th class="t" data-type="num">Ort. maliyet</th>
+    <th class="t" data-type="num">Değer</th>
+    <th class="t" data-type="num">Pay %</th>
+    <th class="t" data-type="num">K/Z %</th>
+    <th class="t" data-type="num">SMA50</th>
+    <th class="t" data-type="num">SMA50 uzaklık</th>
+    <th class="t" data-type="num">SMA200</th>
+    <th class="t" data-type="num">SMA200 uzaklık</th>
+    <th class="f" data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
+    <th class="f" data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
+    <th class="f" data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
+    <th class="f" data-type="num" title="Son çeyrek gelir büyümesi, geçen yılın aynı çeyreğine göre">Gelir büy.</th>
+    <th class="f" data-type="num" title="52 haftalık zirveden uzaklık">52H zirve</th>
+    <th class="f" data-type="num">Piy. değeri</th>
+    <th data-type="num">Bilanço</th>
+  </tr></thead>
+  <tbody>
+  {% for r in v.rows %}
+    <tr>
+      <td data-v="{{ r.symbol }}"><span class="sym">{{ r.symbol }}</span><span class="sub">{{ r.sub }}</span></td>
+      <td class="l" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% endif %}</td>
+      <td data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
+      <td data-v="{{ r.day_pct or 0 }}" class="{{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
+      <td class="t" data-v="{{ r.shares }}">{{ '%g' % r.shares }}</td>
+      <td class="t" data-v="{{ r.avg_cost }}">{{ r.avg_cost | money }}</td>
+      <td class="t" data-v="{{ r.value or 0 }}">{{ r.value | money(0) }}</td>
+      <td class="t" data-v="{{ r.weight or 0 }}">{{ r.weight | pct(False) }}</td>
+      <td data-v="{{ r.pnl_pct or 0 }}" class="t {{ 'up' if (r.pnl_pct or 0) >= 0 else 'down' }}">{{ r.pnl_pct | pct }}</td>
+      <td class="t" data-v="{{ r.sma50 or 0 }}">{{ r.sma50 | money }}</td>
+      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}</td>
+      <td class="t" data-v="{{ r.sma200 or 0 }}">{{ r.sma200 | money }}</td>
+      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}</td>
+      <td class="f" data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
+      <td class="f" data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
+      <td class="f" data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
+      <td class="f {{ 'up' if (r.rev_growth or 0) > 0 else ('down' if (r.rev_growth or 0) < 0) }}" data-v="{{ r.rev_growth if r.rev_growth is not none else -99999 }}">{{ r.rev_growth | pct }}</td>
+      <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
+      <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>
+      <td data-v="{{ r.earn_left if r.earn_left is not none else 9999 }}" title="{{ r.earn_hour }}" class="{{ 'soon' if r.earn_left is not none and r.earn_left <= 7 }}">{% if r.earn_day %}{{ r.earn_day.strftime('%d.%m.%Y') }} <span class="muted">· {{ r.earn_left }}g</span>{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="sec">Takip listesi <span class="muted" style="font-weight:400">· {{ v.watch_rows | length }} sembol</span></h2>
+<div class="tablewrap">
+<table class="sortable">
+  <thead><tr>
+    <th class="l" data-type="text">Sembol</th>
+    <th class="l" data-type="text">Durum</th>
+    <th data-type="num">Fiyat</th>
+    <th data-type="num">Gün %</th>
+    <th class="t" data-type="num">SMA50</th>
+    <th class="t" data-type="num">SMA50 uzaklık</th>
+    <th class="t" data-type="num">SMA200</th>
+    <th class="t" data-type="num">SMA200 uzaklık</th>
+    <th class="f" data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
+    <th class="f" data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
+    <th class="f" data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
+    <th class="f" data-type="num" title="Son çeyrek gelir büyümesi, geçen yılın aynı çeyreğine göre">Gelir büy.</th>
+    <th class="f" data-type="num" title="52 haftalık zirveden uzaklık">52H zirve</th>
+    <th class="f" data-type="num">Piy. değeri</th>
+    <th data-type="num">Bilanço</th>
+  </tr></thead>
+  <tbody>
+  {% for r in v.watch_rows %}
+    <tr>
+      <td data-v="{{ r.symbol }}"><span class="sym">{{ r.symbol }}</span></td>
+      <td class="l" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% elif r.price is none %}<span class="muted">veri bekleniyor</span>{% endif %}</td>
+      <td data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
+      <td data-v="{{ r.day_pct or 0 }}" class="{{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
+      <td class="t" data-v="{{ r.sma50 or 0 }}">{{ r.sma50 | money }}</td>
+      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}</td>
+      <td class="t" data-v="{{ r.sma200 or 0 }}">{{ r.sma200 | money }}</td>
+      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}</td>
+      <td class="f" data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
+      <td class="f" data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
+      <td class="f" data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
+      <td class="f {{ 'up' if (r.rev_growth or 0) > 0 else ('down' if (r.rev_growth or 0) < 0) }}" data-v="{{ r.rev_growth if r.rev_growth is not none else -99999 }}">{{ r.rev_growth | pct }}</td>
+      <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
+      <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>
+      <td data-v="{{ r.earn_left if r.earn_left is not none else 9999 }}" title="{{ r.earn_hour }}" class="{{ 'soon' if r.earn_left is not none and r.earn_left <= 7 }}">{% if r.earn_day %}{{ r.earn_day.strftime('%d.%m.%Y') }} <span class="muted">· {{ r.earn_left }}g</span>{% else %}—{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="l muted">Takip listesi boş. <a href="/manage">Düzenle</a> sayfasından ekleyebilirsin.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<p class="legend muted">Seans içindeki "kesti/kritik" durumları geçicidir; kapanışta kesinleşir. Sıralama: önce uyarı durumu, sonra ortalamaya en yakın olan. Sütun başlığına tıklayarak sıralayabilirsin.
+Sarı uzaklık: ortalamaya %5'ten yakın. Ortalamalar bölünme/temettü düzeltmeli kapanıştan hesaplanır.</p>
+
+<script>
+  const setView = v => {
+    document.body.classList.toggle("v-fund", v === "fund");
+    document.querySelectorAll(".views button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+    localStorage.setItem("view", v);
+  };
+  document.querySelectorAll(".views button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+  setView(localStorage.getItem("view") || "sum");
+  document.querySelectorAll("table.sortable th").forEach(th => {
+    let asc = false;
+    th.addEventListener("click", () => {
+      asc = !asc;
+      const i = th.cellIndex;
+      const body = th.closest("table").tBodies[0];
+      const num = th.dataset.type === "num";
+      [...body.rows].sort((a, b) => {
+        const x = a.cells[i].dataset.v, y = b.cells[i].dataset.v;
+        const c = num ? parseFloat(x) - parseFloat(y) : x.localeCompare(y, "tr");
+        return asc ? c : -c;
+      }).forEach(r => body.appendChild(r));
+    });
+  });
+</script>
+{% endblock %}

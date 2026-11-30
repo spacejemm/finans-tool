@@ -1,0 +1,33 @@
+from datetime import date
+from app.alerts import Signal, State, decide
+
+D1, D2 = date(2026, 11, 27), date(2026, 11, 30)
+
+
+def sig(kind, day=D1, dist=1.0):
+    return Signal("VOO", 200, kind, 100, 99, dist, day)
+
+
+def test_critical_sent_once_until_rearmed():
+    send, s = decide(State(), sig("critical"), 1.0)
+    assert send and not s.armed
+    send, s = decide(s, sig("critical", D2), 1.5)
+    assert not send                      # hâlâ yakın: tekrar yok
+    send, s = decide(s, None, 8.0)       # %7'den uzaklaştı -> yeniden kuruldu
+    assert not send and s.armed
+    send, s = decide(s, sig("critical", D2), 1.0)
+    assert send
+
+
+def test_cross_once_per_day():
+    send, s = decide(State(), sig("cross_up"), 0.2)
+    assert send
+    send, s = decide(s, sig("cross_up"), 0.2)
+    assert not send                      # aynı gün ikinci çalıştırma
+    send, s = decide(s, sig("cross_down", D2), -0.3)
+    assert send
+
+
+def test_approaching_never_instant():
+    send, _ = decide(State(), sig("approaching", dist=4.0), 4.0)
+    assert not send

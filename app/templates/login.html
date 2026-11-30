@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Giriş · finanstool{% endblock %}
+{% block body %}
+<style>
+  .card { max-width: 340px; margin: 12vh auto 0; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; padding: 28px; }
+  input { width: 100%; padding: 9px 10px; margin: 14px 0 12px; background: var(--bg); color: var(--text);
+          border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  input:focus { outline: none; border-color: var(--accent); }
+  button { width: 100%; background: var(--accent); border-color: var(--accent); color: #0d1117; font-weight: 600; }
+  .err { color: var(--down); margin: 0 0 4px; }
+</style>
+<form class="card" method="post" action="/login">
+  <h1>finanstool</h1>
+  <input type="password" name="password" placeholder="Şifre" autofocus autocomplete="current-password" aria-label="Şifre">
+  {% if error %}<p class="err">{{ error }}</p>{% endif %}
+  <button type="submit">Giriş</button>
+</form>
+{% endblock %}

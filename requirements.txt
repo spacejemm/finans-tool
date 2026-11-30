@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+httpx
+sqlalchemy
+python-dotenv
+pytest
+jinja2
+itsdangerous
+python-multipart
+tzdata

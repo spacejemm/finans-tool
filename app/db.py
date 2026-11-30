@@ -1,0 +1,119 @@
+import os
+from datetime import date, datetime
+from dotenv import load_dotenv
+from sqlalchemy import Date, DateTime, Float, String, Text, UniqueConstraint, create_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+
+load_dotenv()
+engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:///./finans.db"))
+SessionLocal = sessionmaker(engine)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Price(Base):
+    __tablename__ = "prices"
+    __table_args__ = (UniqueConstraint("symbol", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(12), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    close: Mapped[float] = mapped_column(Float)      # ham kapanış
+    adj_close: Mapped[float] = mapped_column(Float)  # bölünme/temettü düzeltmeli (DMA bununla)
+
+
+class News(Base):
+    __tablename__ = "news"
+    __table_args__ = (UniqueConstraint("symbol", "ext_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(12), index=True)
+    ext_id: Mapped[str] = mapped_column(String(64))
+    headline: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(80))
+    url: Mapped[str] = mapped_column(Text)
+    related: Mapped[str] = mapped_column(Text, default="")
+    published_at: Mapped[datetime] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(12), default="normal")  # important|normal|duplicate|noise
+    reason: Mapped[str] = mapped_column(String(120), default="")
+
+
+class Company(Base):
+    __tablename__ = "companies"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), default="")
+
+
+class Quote(Base):
+    """Son canlı fiyat (Finnhub). ts: fiyatın borsadaki zamanı (UTC, tz'siz saklanır)."""
+    __tablename__ = "quotes"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    price: Mapped[float] = mapped_column(Float)
+    prev_close: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ts: Mapped[datetime] = mapped_column(DateTime)
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # bizim çektiğimiz an (UTC)
+
+
+class AlertState(Base):
+    """Hisse + ortalama başına uyarı durumu (tekrar engelleme)."""
+    __tablename__ = "alert_state"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    window: Mapped[int] = mapped_column(primary_key=True)
+    armed: Mapped[bool] = mapped_column(default=True)
+    last_cross_day: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class Holding(Base):
+    """Portföy pozisyonu (panelden düzenlenir). Maliyet için referans platform esas alınır."""
+    __tablename__ = "holdings"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    shares: Mapped[float] = mapped_column(Float)
+    avg_cost: Mapped[float] = mapped_column(Float)
+    sub_portfolio: Mapped[str] = mapped_column(String(40), default="")
+
+
+class WatchItem(Base):
+    """Takip listesi (yatırım yapılmayan ama izlenen semboller)."""
+    __tablename__ = "watchlist"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    note: Mapped[str] = mapped_column(String(200), default="")
+    added_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Fundamental(Base):
+    """Temel metrikler (Finnhub /stock/metric, günde bir güncellenir). ETF'lerde çoğu boştur."""
+    __tablename__ = "fundamentals"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    pe: Mapped[float | None] = mapped_column(Float, nullable=True)          # P/E (TTM)
+    forward_pe: Mapped[float | None] = mapped_column(Float, nullable=True)
+    peg: Mapped[float | None] = mapped_column(Float, nullable=True)         # PEG (TTM)
+    rev_growth: Mapped[float | None] = mapped_column(Float, nullable=True)  # son çeyrek gelir büyümesi, yıllık %, YoY
+    high52: Mapped[float | None] = mapped_column(Float, nullable=True)
+    market_cap: Mapped[float | None] = mapped_column(Float, nullable=True)  # $ milyon
+    fetched_at: Mapped[datetime] = mapped_column(DateTime)  # UTC
+
+
+class Earnings(Base):
+    """Hisse başına sıradaki bilanço (Finnhub). day None: yaklaşan bilanço yok (ör. ETF)."""
+    __tablename__ = "earnings"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    day: Mapped[date | None] = mapped_column(Date, nullable=True)
+    hour: Mapped[str] = mapped_column(String(4), default="")
+    quarter: Mapped[int | None] = mapped_column(nullable=True)
+    year: Mapped[int | None] = mapped_column(nullable=True)
+    eps_est: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rev_est: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime)  # UTC
+
+
+class EarningsAlert(Base):
+    """Gönderilmiş bilanço uyarıları (tekrar engelleme). tier: kaç gün kala gönderildiği kademe."""
+    __tablename__ = "earnings_alerts"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    tier: Mapped[int] = mapped_column(primary_key=True)
+
+
+def init_db() -> None:
+    Base.metadata.create_all(engine)

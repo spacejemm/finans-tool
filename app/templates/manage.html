@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Düzenle · finanstool{% endblock %}
+{% block body %}
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .box h2 { font-size: 15px; margin: 0 0 4px; }
+  .box p.hint { margin: 0 0 12px; font-size: 12px; }
+  input, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+                    padding: 6px 8px; font: inherit; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600; }
+  td input { width: 100%; min-width: 70px; }
+  .sym { font-weight: 600; }
+  .row-actions { display: flex; gap: 6px; white-space: nowrap; }
+  .danger:hover { border-color: var(--down); color: var(--down); }
+  .primary { background: var(--accent); border-color: var(--accent); color: #0d1117; font-weight: 600; }
+  .add { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 6px; margin-top: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 14px;
+          padding: 2px 4px 2px 10px; }
+  .chip button { border: none; background: none; padding: 0 6px; color: var(--muted); }
+  .chip button:hover { color: var(--down); }
+  .flash { padding: 8px 12px; border-radius: 6px; margin-bottom: 16px; border: 1px solid var(--line); background: var(--panel); }
+  .flash.err { border-color: var(--down); }
+  .flash.ok { border-color: var(--up); }
+  textarea { width: 100%; min-height: 64px; resize: vertical; }
+</style>
+
+<header>
+  <h1>Düzenle</h1>
+  <a class="btn" href="/" style="text-decoration:none">← Panele dön</a>
+</header>
+
+{% if flash %}<div class="flash {{ flash.kind }}">{{ flash.text }}</div>{% endif %}
+
+<div class="grid">
+  <section class="box">
+    <h2>Portföy · {{ holdings | length }} pozisyon</h2>
+    <p class="hint muted">Adet ve ortalama maliyet elle tutulur (maliyette referans platform esas). Ondalık için nokta veya virgül kullanabilirsin.</p>
+    {# satır formları tablo dışında; hücrelerdeki inputlar form= ile bağlanır (tr içinde form geçersiz HTML) #}
+    {% for h in holdings %}<form method="post" action="/manage/holding" id="h-{{ h.symbol }}"><input type="hidden" name="symbol" value="{{ h.symbol }}"></form>{% endfor %}
+    <table>
+      <thead><tr><th>Sembol</th><th>Adet</th><th>Ort. maliyet ($)</th><th>Alt portföy</th><th></th></tr></thead>
+      <tbody>
+      {% for h in holdings %}
+        <tr>
+          <td class="sym">{{ h.symbol }}</td>
+          <td><input form="h-{{ h.symbol }}" name="shares" value="{{ '%g' % h.shares }}" inputmode="decimal" aria-label="{{ h.symbol }} adet"></td>
+          <td><input form="h-{{ h.symbol }}" name="avg_cost" value="{{ '%g' % h.avg_cost }}" inputmode="decimal" aria-label="{{ h.symbol }} maliyet"></td>
+          <td><input form="h-{{ h.symbol }}" name="sub" value="{{ h.sub_portfolio }}" aria-label="{{ h.symbol }} alt portföy"></td>
+          <td class="row-actions">
+            <button form="h-{{ h.symbol }}" type="submit">Kaydet</button>
+            <form method="post" action="/manage/holding/{{ h.symbol }}/delete"
+                  onsubmit="return confirm('{{ h.symbol }} portföyden silinsin mi?')"><button class="danger" type="submit">Sil</button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <form class="add" method="post" action="/manage/holding">
+      <input name="symbol" placeholder="Sembol" required aria-label="Yeni sembol">
+      <input name="shares" placeholder="Adet" required inputmode="decimal" aria-label="Adet">
+      <input name="avg_cost" placeholder="Ort. maliyet" required inputmode="decimal" aria-label="Ortalama maliyet">
+      <input name="sub" placeholder="Alt portföy" value="P1" aria-label="Alt portföy">
+      <button class="primary" type="submit">Ekle</button>
+    </form>
+    <p class="hint muted" style="margin-top:8px">Takip listesindeki bir sembolü portföye eklersen takip listesinden otomatik çıkar.</p>
+  </section>
+
+  <section class="box">
+    <h2>Takip listesi · {{ watch | length }} sembol</h2>
+    <p class="hint muted">Birden fazla sembolü boşluk veya virgülle ayırarak ekleyebilirsin. Yeni sembollerin fiyat geçmişi bir sonraki fiyat güncellemesinde gelir.</p>
+    <form method="post" action="/manage/watch">
+      <textarea name="symbols" placeholder="ör. TSM, ANET, ORCL" aria-label="Eklenecek semboller"></textarea>
+      <button class="primary" type="submit" style="margin-top:6px">Ekle</button>
+    </form>
+    <div class="chips">
+      {% for w in watch %}
+        <form class="chip" method="post" action="/manage/watch/{{ w }}/delete">
+          <span>{{ w }}</span><button type="submit" title="{{ w }} listeden çıkar" aria-label="{{ w }} listeden çıkar">×</button>
+        </form>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

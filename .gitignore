@@ -1,0 +1,16 @@
+# Özel veriler
+private/
+.env
+.env.*
+*.db
+*.sqlite
+
+# Bağımlılıklar / derleme
+node_modules/
+__pycache__/
+.venv/
+dist/
+build/
+.venv/
+.pytest_cache/
+!.env.example
