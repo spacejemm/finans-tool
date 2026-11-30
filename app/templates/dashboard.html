@@ -34,6 +34,13 @@
   .views button.on { background: var(--accent); color: #0d1117; font-weight: 600; }
   body:not(.v-fund) .f { display: none; }
   body.v-fund .t { display: none; }
+  .mini { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .badge { white-space: nowrap; }
+  .explain { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px;
+             margin-top: 16px; font-size: 13px; }
+  .explain summary { cursor: pointer; font-weight: 600; }
+  .explain dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 0 0; }
+  .explain dt { margin: 0; } .explain dd { margin: 0; }
   .cal { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
   .cal h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
   .cal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -82,8 +89,8 @@
   <div class="legend muted">Kaynak: Finnhub bilanço takvimi{% if v.earnings_fetched %} (son güncelleme {{ v.earnings_fetched }} TSİ){% else %} · henüz çekilmedi: python -m app.jobs.check_earnings{% endif %}. Tarihler ABD saatine göre.</div>
 </div>
 
-<div class="views" role="group" aria-label="Görünüm">
-  <button type="button" data-view="sum">Özet</button><button type="button" data-view="fund">Temel</button>
+<span class="muted" style="font-size:12px;margin-right:6px">Görünüm:</span><div class="views" role="group" aria-label="Görünüm">
+  <button type="button" data-view="sum" title="Pozisyon, ortalamalar, P/E">Özet</button><button type="button" data-view="fund" title="P/E, PEG, gelir büyümesi, 52H zirve, piyasa değeri">Temel</button>
 </div>
 <span class="muted" style="font-size:12px;margin-left:8px">Temel metrikler: Finnhub{% if v.fundamentals_fetched %} ({{ v.fundamentals_fetched }} TSİ){% else %} · henüz çekilmedi: python -m app.jobs.update_fundamentals{% endif %}</span>
 
@@ -99,13 +106,11 @@
     <th class="t" data-type="num">Değer</th>
     <th class="t" data-type="num">Pay %</th>
     <th class="t" data-type="num">K/Z %</th>
-    <th class="t" data-type="num">SMA50</th>
-    <th class="t" data-type="num">SMA50 uzaklık</th>
-    <th class="t" data-type="num">SMA200</th>
-    <th class="t" data-type="num">SMA200 uzaklık</th>
-    <th class="f" data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
-    <th class="f" data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
-    <th class="f" data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
+    <th class="t" data-type="num" title="Fiyatın 50 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA50 uzaklık</th>
+    <th class="t" data-type="num" title="Fiyatın 200 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA200 uzaklık</th>
+    <th data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
+    <th data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
+    <th data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
     <th class="f" data-type="num" title="Son çeyrek gelir büyümesi, geçen yılın aynı çeyreğine göre">Gelir büy.</th>
     <th class="f" data-type="num" title="52 haftalık zirveden uzaklık">52H zirve</th>
     <th class="f" data-type="num">Piy. değeri</th>
@@ -123,13 +128,11 @@
       <td class="t" data-v="{{ r.value or 0 }}">{{ r.value | money(0) }}</td>
       <td class="t" data-v="{{ r.weight or 0 }}">{{ r.weight | pct(False) }}</td>
       <td data-v="{{ r.pnl_pct or 0 }}" class="t {{ 'up' if (r.pnl_pct or 0) >= 0 else 'down' }}">{{ r.pnl_pct | pct }}</td>
-      <td class="t" data-v="{{ r.sma50 or 0 }}">{{ r.sma50 | money }}</td>
-      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}</td>
-      <td class="t" data-v="{{ r.sma200 or 0 }}">{{ r.sma200 | money }}</td>
-      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}</td>
-      <td class="f" data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
-      <td class="f" data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
-      <td class="f" data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
+      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}<div class="mini">{{ r.sma50 | money }}</div></td>
+      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}<div class="mini">{{ r.sma200 | money }}</div></td>
+      <td data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
+      <td data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
+      <td data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
       <td class="f {{ 'up' if (r.rev_growth or 0) > 0 else ('down' if (r.rev_growth or 0) < 0) }}" data-v="{{ r.rev_growth if r.rev_growth is not none else -99999 }}">{{ r.rev_growth | pct }}</td>
       <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
       <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>
@@ -148,13 +151,11 @@
     <th class="l" data-type="text">Durum</th>
     <th data-type="num">Fiyat</th>
     <th data-type="num">Gün %</th>
-    <th class="t" data-type="num">SMA50</th>
-    <th class="t" data-type="num">SMA50 uzaklık</th>
-    <th class="t" data-type="num">SMA200</th>
-    <th class="t" data-type="num">SMA200 uzaklık</th>
-    <th class="f" data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
-    <th class="f" data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
-    <th class="f" data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
+    <th class="t" data-type="num" title="Fiyatın 50 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA50 uzaklık</th>
+    <th class="t" data-type="num" title="Fiyatın 200 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA200 uzaklık</th>
+    <th data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
+    <th data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
+    <th data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
     <th class="f" data-type="num" title="Son çeyrek gelir büyümesi, geçen yılın aynı çeyreğine göre">Gelir büy.</th>
     <th class="f" data-type="num" title="52 haftalık zirveden uzaklık">52H zirve</th>
     <th class="f" data-type="num">Piy. değeri</th>
@@ -167,13 +168,11 @@
       <td class="l" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% elif r.price is none %}<span class="muted">veri bekleniyor</span>{% endif %}</td>
       <td data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
       <td data-v="{{ r.day_pct or 0 }}" class="{{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
-      <td class="t" data-v="{{ r.sma50 or 0 }}">{{ r.sma50 | money }}</td>
-      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}</td>
-      <td class="t" data-v="{{ r.sma200 or 0 }}">{{ r.sma200 | money }}</td>
-      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}</td>
-      <td class="f" data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
-      <td class="f" data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
-      <td class="f" data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
+      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}<div class="mini">{{ r.sma50 | money }}</div></td>
+      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}<div class="mini">{{ r.sma200 | money }}</div></td>
+      <td data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
+      <td data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
+      <td data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
       <td class="f {{ 'up' if (r.rev_growth or 0) > 0 else ('down' if (r.rev_growth or 0) < 0) }}" data-v="{{ r.rev_growth if r.rev_growth is not none else -99999 }}">{{ r.rev_growth | pct }}</td>
       <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
       <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>
@@ -186,8 +185,22 @@
 </table>
 </div>
 
-<p class="legend muted">Seans içindeki "kesti/kritik" durumları geçicidir; kapanışta kesinleşir. Sıralama: önce uyarı durumu, sonra ortalamaya en yakın olan. Sütun başlığına tıklayarak sıralayabilirsin.
-Sarı uzaklık: ortalamaya %5'ten yakın. Ortalamalar bölünme/temettü düzeltmeli kapanıştan hesaplanır.</p>
+<details class="explain" open>
+  <summary>Durumlar ne anlama geliyor?</summary>
+  <dl>
+    <dt><span class="badge b-cross_up">SMA50'nin üstüne çıktı</span></dt>
+    <dd>Fiyat önceki kapanışta ortalamanın <b>altındaydı</b>, şimdi <b>üstünde</b>. Ortalamayı yukarı kesti (olumlu teknik sinyal). Telegram'a anında gider.</dd>
+    <dt><span class="badge b-cross_down">SMA200'ün altına indi</span></dt>
+    <dd>Fiyat önceki kapanışta ortalamanın <b>üstündeydi</b>, şimdi <b>altında</b>. Ortalamayı aşağı kesti (zayıflık sinyali). Telegram'a anında gider.</dd>
+    <dt><span class="badge b-critical">SMA50'ye %1.4 yakın</span></dt>
+    <dd><b>Kritik:</b> fiyat 50 veya 200 günlük ortalamaya <b>%{{ '%g' % th.critical }}</b> veya daha yakın; kesişme an meselesi. Telegram'a anında gider, aynı uyarı fiyat ortalamadan %{{ '%g' % rearm }} uzaklaşana kadar tekrarlanmaz.</dd>
+    <dt><span class="badge b-approaching">SMA200'e %3.8 yakın</span></dt>
+    <dd><b>Yaklaşıyor:</b> fiyat ortalamaya <b>%{{ '%g' % th.approaching }}</b> veya daha yakın. Sadece panelde (ileride günlük özette); anında bildirim yok.</dd>
+  </dl>
+  <p class="muted" style="margin:10px 0 0">SMA50 / SMA200 = son 50 / 200 işlem gününün kapanış ortalaması (bölünme/temettü düzeltmeli). Parantezdeki üstünde/altında, fiyatın ortalamaya göre yeri.
+  Seans içindeki durumlar canlı fiyatla hesaplanır, geçicidir; kapanışta kesinleşir. Bir hissede birden fazla durum varsa en önemlisi gösterilir, hepsi rozetin üzerine gelince görünür.
+  Sarı uzaklık: ortalamaya %{{ '%g' % th.approaching }}'ten yakın. Sıralama: önce durum, sonra ortalamaya en yakın olan; sütun başlığına tıklayarak değiştirebilirsin.</p>
+</details>
 
 <script>
   const setView = v => {

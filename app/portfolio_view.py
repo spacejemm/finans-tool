@@ -13,6 +13,20 @@ from app.series import load_series
 
 SEVERITY = {"cross_up": 3, "cross_down": 3, "critical": 2, "approaching": 1}
 STATUS_TEXT = {"cross_up": "Yukarı kesti", "cross_down": "Aşağı kesti", "critical": "Kritik", "approaching": "Yaklaşıyor"}
+# Türkçe ek: SMA50 ("elli") / SMA200 ("iki yüz")
+_GEN = {50: "'nin", 200: "'ün"}
+_DAT = {50: "'ye", 200: "'e"}
+
+
+def describe(g) -> str:
+    """Rozet metni: 'SMA50'nin üstüne çıktı', 'SMA200'e %1.4 yakın (üstünde)'."""
+    w = g.window
+    if g.kind == "cross_up":
+        return f"SMA{w}{_GEN.get(w, '')} üstüne çıktı"
+    if g.kind == "cross_down":
+        return f"SMA{w}{_GEN.get(w, '')} altına indi"
+    side = "üstünde" if g.distance >= 0 else "altında"
+    return f"SMA{w}{_DAT.get(w, '')} %{abs(g.distance):.1f} yakın ({side})"
 
 
 @dataclass
@@ -94,8 +108,8 @@ def _fill(s, r: Row, earnings: dict, funds: dict, today, close_days: list, live_
     r.nearest = min((abs(d) for d in (r.d50, r.d200) if d is not None), default=999.0)
     sigs = sorted(signals_for(r.symbol, ser.days, closes), key=lambda g: -SEVERITY[g.kind])
     if sigs:
-        r.status, r.status_text = sigs[0].kind, STATUS_TEXT[sigs[0].kind]
-        r.status_detail = ", ".join(f"SMA{g.window}: {STATUS_TEXT[g.kind]}" for g in sigs)
+        r.status, r.status_text = sigs[0].kind, describe(sigs[0])
+        r.status_detail = " · ".join(f"{STATUS_TEXT[g.kind]}: {describe(g)}" for g in sigs)
 
 
 def build_view() -> View:

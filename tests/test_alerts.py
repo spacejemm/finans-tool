@@ -31,3 +31,11 @@ def test_cross_once_per_day():
 def test_approaching_never_instant():
     send, _ = decide(State(), sig("approaching", dist=4.0), 4.0)
     assert not send
+
+
+def test_describe_status():
+    from app.portfolio_view import describe
+    assert describe(Signal("VOO", 200, "cross_up", 100, 99, 1.0, D1)) == "SMA200'ün üstüne çıktı"
+    assert describe(Signal("VOO", 50, "cross_down", 100, 101, -1.0, D1)) == "SMA50'nin altına indi"
+    assert describe(Signal("VOO", 50, "critical", 100, 98.6, 1.42, D1)) == "SMA50'ye %1.4 yakın (üstünde)"
+    assert describe(Signal("VOO", 200, "approaching", 100, 104, -3.8, D1)) == "SMA200'e %3.8 yakın (altında)"

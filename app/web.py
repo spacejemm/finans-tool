@@ -13,7 +13,9 @@ from sqlalchemy import select
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import record_failure, too_many_attempts, verify_password
+from app.alerts import REARM_PCT
 from app.db import Holding, SessionLocal, WatchItem, init_db
+from app.dma import Thresholds
 from app.jobs.update_quotes import refresh
 from app.market import is_regular_session
 from app.portfolio import add_watch, normalize_symbol, tracked_symbols, upsert_holding
@@ -106,7 +108,8 @@ def logout(request: Request):
 def dashboard(request: Request):
     if not request.session.get("auth"):
         return RedirectResponse("/login", status_code=303)
-    return templates.TemplateResponse(request, "dashboard.html", {"v": build_view()})
+    return templates.TemplateResponse(request, "dashboard.html",
+                                      {"v": build_view(), "th": Thresholds(), "rearm": REARM_PCT})
 
 
 # --- Portföy / takip listesi düzenleme ---
