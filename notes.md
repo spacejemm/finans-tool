@@ -55,6 +55,7 @@ Eklenecek özellikler (onaylandı):
 - Örnek platformun ayrıntılı incelemesi ve adresi: `private/notes-private.md` (repoya girmez).
 
 ## Sıradaki işler (1 Ara 2026'da devam)
+0. **Temiz geçmişi GitHub'a gönder**: yerelde `main` tek commit'e indirildi (eski geçmiş yerelde `yedek-eski-gecmis` dalında), ama force push izin sistemince engellendi. Kullanıcı `! git push --force-with-lease=main:f17913e origin main` çalıştıracak. GitHub eski commit'i SHA ile bir süre erişilebilir tutabilir (içinde portföy rakamı yok, sadece örnek platform adı/adresi); tamamen temiz olsun istenirse public yapmadan önce repo silinip yeniden oluşturulabilir.
 1. **Neon Postgres + GitHub Actions**: kullanıcı neon.tech'te proje açıp `DATABASE_URL`'i `.env`'ye koyacak (sohbete yazmayacak).
    Sonra: psycopg bağımlılığı, SQLite → Postgres veri taşıma betiği, `gh secret set` ile secret'lar, workflow'lar
    (seans içi DMA kontrolü, günlük bilanço + temel metrik + fiyat işleri, haftalık rapor). Repo o gün **public** yapılacak
