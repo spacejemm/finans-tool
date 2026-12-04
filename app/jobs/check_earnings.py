@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import httpx
 from sqlalchemy import select
 
+from app.jobs import body, err, sym as _sym, syms
 from app.db import Earnings, EarningsAlert, SessionLocal, init_db
 from app.earnings import Upcoming, due_tiers, format_message, tier_to_send
 from app.market import ny_now, tr_time
@@ -33,7 +34,7 @@ def run(dry_run: bool = False) -> None:
             try:
                 e = next_earnings(client, sym, today)
             except httpx.HTTPError as ex:
-                print(f"HATA {sym}: {ex}")
+                print(f"HATA {_sym(sym)}: {err(ex)}")
                 failed.append(sym)
                 continue
             finally:
@@ -65,7 +66,7 @@ def run(dry_run: bool = False) -> None:
                         s.add(EarningsAlert(symbol=sym, day=e["day"], tier=t))
         if items or changed:
             msg = format_message(items, changed, tr_time(now), watch)
-            print(msg)
+            print(body(msg))
             if not dry_run:
                 send_message(msg)  # gönderim başarısızsa commit yok, sonraki çalıştırmada tekrar denenir
         else:
@@ -73,7 +74,7 @@ def run(dry_run: bool = False) -> None:
         if not dry_run:
             s.commit()
     if failed:
-        print(f"Uyarı: bilanço verisi çekilemeyen hisseler: {failed}")
+        print(f"Uyarı: bilanço verisi çekilemeyen hisseler: {syms(failed)}")
 
 
 if __name__ == "__main__":

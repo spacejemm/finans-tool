@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 import httpx
 
+from app.jobs import err, sym as _sym, syms
 from app.db import Quote, SessionLocal, init_db
 from app.portfolio import tracked_symbols
 from app.providers.finnhub import quote
@@ -27,14 +28,14 @@ def refresh(symbols: list[str]) -> list[str]:
                 q = quote(client, sym)
             except httpx.HTTPStatusError as e:
                 if e.response.status_code == 429:
-                    print(f"Finnhub limiti doldu; {sym} ve sonrası bu tur atlandı.")
+                    print(f"Finnhub limiti doldu; {_sym(sym)} ve sonrası bu tur atlandı.")
                     failed += symbols[i:]
                     break
-                print(f"HATA quote {sym}: {e.response.status_code}")
+                print(f"HATA quote {_sym(sym)}: {e.response.status_code}")
                 failed.append(sym)
                 continue
             except httpx.HTTPError as e:
-                print(f"HATA quote {sym}: {e}")
+                print(f"HATA quote {_sym(sym)}: {err(e)}")
                 failed.append(sym)
                 continue
             if q:
@@ -48,4 +49,4 @@ def refresh(symbols: list[str]) -> list[str]:
 
 if __name__ == "__main__":
     init_db()
-    print("Çekilemeyen:", refresh(tracked_symbols()) or "yok")
+    print("Çekilemeyen:", syms(refresh(tracked_symbols())) or "yok")

@@ -8,6 +8,7 @@ import sys
 
 from sqlalchemy import select
 
+from app.jobs import body, syms
 from app.alerts import State, decide, signals_for, WINDOWS
 from app.db import AlertState, SessionLocal, init_db
 from app.dma import distance_pct, sma
@@ -74,7 +75,7 @@ def run(dry_run: bool = False) -> None:
                     s.add(row)
         if to_send:
             msg = format_message(to_send, tr_time(max(live_times)) if live_times else None, watch)
-            print(msg)
+            print(body(msg))
             if not dry_run:
                 send_message(msg)  # gönderim başarısızsa durum kaydedilmez, sonraki çalıştırmada tekrar denenir
         else:
@@ -82,7 +83,7 @@ def run(dry_run: bool = False) -> None:
         if not dry_run:
             s.commit()
     if failed:
-        print(f"Uyarı: verisi çekilemeyen hisseler: {failed}")
+        print(f"Uyarı: verisi çekilemeyen hisseler: {syms(failed)}")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import httpx
 from sqlalchemy import func, select
 
 from app.db import Price, SessionLocal, init_db
+from app.jobs import err, sym as _sym, syms
 from app.dma import classify, distance_pct, sma
 from app.portfolio import tracked_symbols
 from app.providers.tiingo import RateLimited, fetch_history
@@ -33,11 +34,11 @@ def update(symbols: list[str]) -> list[str]:
             try:
                 rows = fetch_history(client, sym)
             except RateLimited as e:
-                print(f"LİMİT: {sym} ve sonrası çekilemedi: {e}")
+                print(f"LİMİT: {_sym(sym)} ve sonrası çekilemedi: {e}")
                 failed += symbols[symbols.index(sym):]
                 break
             except httpx.HTTPError as e:
-                print(f"HATA {sym}: {e}")
+                print(f"HATA {_sym(sym)}: {err(e)}")
                 failed.append(sym)
                 continue
             have = {p.day: p for p in s.scalars(select(Price).where(Price.symbol == sym))}
@@ -82,5 +83,5 @@ if __name__ == "__main__":
     init_db()
     syms = tracked_symbols()
     failed = update(syms)
-    print(f"Çekilemeyen: {failed or 'yok'}\n")
+    print(f"Çekilemeyen: {syms(failed) if failed else 'yok'}\n")
     report(syms)

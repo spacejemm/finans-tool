@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import httpx
 from sqlalchemy import select
 
+from app.jobs import err, sym as _sym
 from app.db import Company, News, SessionLocal, init_db
 from app.news_filter import Item, filter_items, name_aliases
 from app.portfolio import tracked_symbols
@@ -21,7 +22,7 @@ def ensure_company_names(client: httpx.Client, s, symbols: list[str]) -> dict[st
         try:
             names[sym] = company_name(client, sym)
         except httpx.HTTPError as e:
-            print(f"HATA ad {sym}: {e}")
+            print(f"HATA ad {_sym(sym)}: {err(e)}")
             continue
         s.add(Company(symbol=sym, name=names[sym]))
         s.commit()
@@ -39,7 +40,7 @@ def update(symbols: list[str]) -> Counter:
             try:
                 raw = company_news(client, sym)
             except httpx.HTTPError as e:
-                print(f"HATA {sym}: {e}")
+                print(f"HATA {_sym(sym)}: {err(e)}")
                 continue
             known = {n.ext_id for n in s.scalars(select(News).where(News.symbol == sym))}
             items = [Item(r["ext_id"], sym, r["headline"], r["related"], r["published_at"], r["summary"]) for r in raw]

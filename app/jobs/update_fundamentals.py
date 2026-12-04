@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 import httpx
 
+from app.jobs import err, sym as _sym, syms
 from app.db import Fundamental, SessionLocal, init_db
 from app.portfolio import tracked_symbols
 from app.providers.finnhub import metrics
@@ -22,7 +23,7 @@ def update(symbols: list[str]) -> list[str]:
             try:
                 m = metrics(client, sym)
             except httpx.HTTPError as e:
-                print(f"HATA {sym}: {e}")
+                print(f"HATA {_sym(sym)}: {err(e)}")
                 failed.append(sym)
                 continue
             finally:
@@ -34,4 +35,4 @@ def update(symbols: list[str]) -> list[str]:
 
 if __name__ == "__main__":
     init_db()
-    print("Çekilemeyen:", update(tracked_symbols()) or "yok")
+    print("Çekilemeyen:", syms(update(tracked_symbols())) or "yok")
