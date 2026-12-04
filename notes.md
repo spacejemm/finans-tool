@@ -60,7 +60,7 @@ Eklenecek özellikler (onaylandı):
 - **Telegram buton işi zamanlanmış çalışıyor mu?** `gh run list --workflow telegram-buttons.yml`: 4 Ara'da zamanlanmış tur hiç başlamamıştı
   (yeni workflow gecikmesi); elle çalıştırma 14 sn'de başarılı. Hâlâ zamanlanmış tur yoksa workflow'u kapatıp açmayı dene.
 - **43 sembolün fiyat geçmişi doldu mu?** (DDOG, NOW, ORCL, QQQ, SPY, TSLA, TSM…) Tiingo 50/saat; `after-close.yml` gece turlarında doldurmalı.
-- **Bilanço sonucu mesajları:** AVAV (8 Ara amc), AVAV/AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc). Mesaj geldi mi, düzenlendi mi?
+- **Bilanço sonucu mesajları:** AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc). Mesaj geldi mi, düzenlendi mi?
   `earnings_results` tablosunda announced_at → eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi. Yetersizse Claude API ile bültenden okuma.
 - **Pazartesi 7 Ara haftalık öneri:** bu haftanınki 4 Ara'da elle gönderildi (UEC butonla eklendi); Pazartesi işi "zaten gönderilmiş" deyip çıkmalı.
   14 Ara Pazartesi ilk gerçek zamanlanmış gönderim.
