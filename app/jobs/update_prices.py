@@ -24,8 +24,10 @@ def update(symbols: list[str]) -> list[str]:
     failed = []
     target = expected_last_session(datetime.now(timezone.utc))
     with httpx.Client(timeout=30) as client, SessionLocal() as s:
+        latest_by = dict(s.execute(select(Price.symbol, func.max(Price.day))
+                                   .where(Price.symbol.in_(symbols)).group_by(Price.symbol)).all())
         for sym in symbols:
-            latest = s.scalar(select(func.max(Price.day)).where(Price.symbol == sym))
+            latest = latest_by.get(sym)
             if latest is not None and latest >= target:
                 continue
             try:

@@ -3,6 +3,7 @@
 Canlı fiyat, son kayıtlı kapanıştan SONRAKİ bir seans gününe aitse seriye geçici bugünkü mum olarak eklenir;
 böylece SMA ve uzaklık anlık fiyatla hesaplanır (grafik platformlarındaki günlük SMA ile aynı mantık).
 """
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from sqlalchemy import select
@@ -33,9 +34,20 @@ def merge(days: list[date], closes: list[float], q_price: float | None, q_ts: da
 
 
 def load_series(s, symbol: str) -> Series:
-    prices = list(s.scalars(select(Price).where(Price.symbol == symbol).order_by(Price.day)))
+    return load_all_series(s, [symbol])[symbol]
+
+
+def load_all_series(s, symbols: list[str]) -> dict[str, Series]:
+    """Tüm semboller için iki toplu sorgu (uzak veritabanında sembol başına gidiş-dönüşten kaçınır)."""
+    by_sym: dict[str, list[Price]] = defaultdict(list)
+    for p in s.scalars(select(Price).where(Price.symbol.in_(symbols)).order_by(Price.symbol, Price.day)):
+        by_sym[p.symbol].append(p)
+    quotes = {q.symbol: q for q in s.scalars(select(Quote).where(Quote.symbol.in_(symbols)))}
+    return {sym: _build(by_sym[sym], quotes.get(sym)) for sym in symbols}
+
+
+def _build(prices: list[Price], q: Quote | None) -> Series:
     days, closes = [p.day for p in prices], [p.adj_close for p in prices]
-    q = s.get(Quote, symbol)
     q_ts = q.ts.replace(tzinfo=timezone.utc) if q else None
     ser = merge(days, closes, q.price if q else None, q_ts, q.prev_close if q else None,
                 prices[-1].close if prices else None)

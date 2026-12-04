@@ -6,6 +6,8 @@ Kullanım:  python -m app.jobs.check_alerts            (gönderir)
 """
 import sys
 
+from sqlalchemy import select
+
 from app.alerts import State, decide, signals_for, WINDOWS
 from app.db import AlertState, SessionLocal, init_db
 from app.dma import distance_pct, sma
@@ -13,7 +15,7 @@ from app.jobs.update_prices import update as update_prices
 from app.jobs.update_quotes import refresh as refresh_quotes
 from app.market import is_regular_session, tr_time
 from app.portfolio import load_watchlist, tracked_symbols
-from app.series import load_series
+from app.series import load_all_series
 from app.telegram import esc, send_message
 
 LABEL = {
@@ -50,8 +52,10 @@ def run(dry_run: bool = False) -> None:
         failed += refresh_quotes(symbols)
     to_send, live_times = [], []
     with SessionLocal() as s:
+        all_series = load_all_series(s, symbols)
+        states = {(a.symbol, a.window): a for a in s.scalars(select(AlertState))}
         for sym in symbols:
-            ser = load_series(s, sym)
+            ser = all_series[sym]
             if not ser.closes:
                 continue
             sigs = {g.window: g for g in signals_for(sym, ser.days, ser.closes)}
@@ -59,7 +63,7 @@ def run(dry_run: bool = False) -> None:
                 avg = sma(ser.closes, w)
                 if avg is None:
                     continue
-                row = s.get(AlertState, (sym, w)) or AlertState(symbol=sym, window=w, armed=True)
+                row = states.get((sym, w)) or AlertState(symbol=sym, window=w, armed=True)
                 send, new = decide(State(row.armed, row.last_cross_day), sigs.get(w), distance_pct(ser.price, avg))
                 if send:
                     to_send.append(sigs[w])
@@ -67,7 +71,7 @@ def run(dry_run: bool = False) -> None:
                         live_times.append(ser.live_ts)
                 if not dry_run:
                     row.armed, row.last_cross_day = new.armed, new.last_cross_day
-                    s.merge(row)
+                    s.add(row)
         if to_send:
             msg = format_message(to_send, tr_time(max(live_times)) if live_times else None, watch)
             print(msg)

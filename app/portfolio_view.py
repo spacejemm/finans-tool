@@ -9,7 +9,7 @@ from app.dma import distance_pct, sma
 from app.jobs.update_prices import expected_last_session
 from app.market import TR, is_regular_session, ny_now, tr_time
 from app.portfolio import load_positions, load_watchlist
-from app.series import load_series
+from app.series import load_all_series
 
 SEVERITY = {"cross_up": 3, "cross_down": 3, "critical": 2, "approaching": 1}
 STATUS_TEXT = {"cross_up": "Yukarı kesti", "cross_down": "Aşağı kesti", "critical": "Kritik", "approaching": "Yaklaşıyor"}
@@ -79,14 +79,13 @@ class View:
     fundamentals_fetched: str | None
 
 
-def _fill(s, r: Row, earnings: dict, funds: dict, today, close_days: list, live_times: list) -> None:
+def _fill(ser, r: Row, earnings: dict, funds: dict, today, close_days: list, live_times: list) -> None:
     f = funds.get(r.symbol)
     if f:
         r.pe, r.fpe, r.peg, r.rev_growth, r.mcap = f.pe, f.forward_pe, f.peg, f.rev_growth, f.market_cap
     e = earnings.get(r.symbol)
     if e and e.day and e.day >= today:
         r.earn_day, r.earn_left, r.earn_hour = e.day, (e.day - today).days, HOUR_TEXT.get(e.hour, e.hour)
-    ser = load_series(s, r.symbol)
     if not ser.closes:
         return
     closes = ser.closes
@@ -120,8 +119,9 @@ def build_view() -> View:
         funds = {f.symbol: f for f in s.query(Fundamental)}
         rows = [Row(p.symbol, p.sub_portfolio, p.shares, p.avg_cost) for p in load_positions()]
         watch_rows = [Row(sym, "", 0, 0, watch=True) for sym in load_watchlist()]
+        all_series = load_all_series(s, [r.symbol for r in rows + watch_rows])
         for r in rows + watch_rows:
-            _fill(s, r, earnings, funds, today, close_days, live_times)
+            _fill(all_series[r.symbol], r, earnings, funds, today, close_days, live_times)
     total_value = sum(r.value or 0 for r in rows)
     for r in rows:
         r.weight = (r.value / total_value * 100) if r.value and total_value else None
