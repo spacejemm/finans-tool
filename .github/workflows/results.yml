@@ -1,0 +1,27 @@
+# Bilanço günü sonuç takibi: SEC'i dakikada bir yoklar, açıklanınca Telegram'a yazar, rakamlar gelince mesajı günceller.
+# Pencereler ABD saatiyle: açılış öncesi 06:00-09:45, kapanış sonrası 15:45-18:30 (+60 dk rakam bekleme).
+# Yaz/kış saati farkı için her pencere iki kez tetiklenir; pencereye 60 dk'dan uzak olan tetik hemen çıkar.
+# O gün izlenecek bilanço yoksa iş saniyeler içinde biter.
+name: Bilanço sonuçları
+on:
+  schedule:
+    - cron: "30 9,10 * * 1-5"   # açılış öncesi (bmo)
+    - cron: "0 19,20 * * 1-5"   # kapanış sonrası (amc)
+  workflow_dispatch:
+concurrency: { group: results, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m app.jobs.watch_results
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}

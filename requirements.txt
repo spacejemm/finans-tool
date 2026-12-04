@@ -9,3 +9,4 @@ itsdangerous
 python-multipart
 tzdata
 psycopg[binary]
+yfinance

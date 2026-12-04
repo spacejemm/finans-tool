@@ -127,5 +127,27 @@ class EarningsAlert(Base):
     tier: Mapped[int] = mapped_column(primary_key=True)
 
 
+class EarningsResult(Base):
+    """Açıklanmış bilanço sonucu ve gönderilen Telegram mesajı (rakamlar gelince aynı mesaj düzenlenir).
+    detected_by: ilk sinyal (SEC | Finnhub | Yahoo); announced_at: SEC kabul zamanı ya da tespit anı (UTC)."""
+    __tablename__ = "earnings_results"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    hour: Mapped[str] = mapped_column(String(4), default="")
+    quarter: Mapped[int | None] = mapped_column(nullable=True)
+    year: Mapped[int | None] = mapped_column(nullable=True)
+    detected_by: Mapped[str] = mapped_column(String(12))
+    announced_at: Mapped[datetime] = mapped_column(DateTime)
+    url: Mapped[str] = mapped_column(Text, default="")
+    eps_est: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eps_act: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eps_source: Mapped[str] = mapped_column(String(12), default="")
+    eps_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # gerçekleşen EPS'in geldiği an (UTC)
+    rev_est: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rev_act: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rev_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    message_id: Mapped[int | None] = mapped_column(nullable=True)
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)

@@ -24,14 +24,12 @@ def sections(items: list, symbol_of, render, watch: frozenset[str]) -> list[str]
     return out
 
 
-def send_message(text: str) -> None:
-    """HTML biçimli mesaj gönderir; hata olursa istisna fırlatır."""
-    tok, chat = os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"]
-    for attempt in range(3):  # geçici ağ kopmalarına karşı (Actions'ta görüldü: Connection reset by peer)
+def _call(method: str, payload: dict) -> dict:
+    """Bot API çağrısı; geçici ağ kopmalarında 3 deneme (Actions'ta görüldü: Connection reset by peer)."""
+    tok = os.environ["TELEGRAM_BOT_TOKEN"]
+    for attempt in range(3):
         try:
-            r = httpx.post(f"https://api.telegram.org/bot{tok}/sendMessage",
-                           json={"chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True},
-                           timeout=20)
+            r = httpx.post(f"https://api.telegram.org/bot{tok}/{method}", json=payload, timeout=20)
             break
         except httpx.TransportError:
             if attempt == 2:
@@ -40,3 +38,20 @@ def send_message(text: str) -> None:
     data = r.json()
     if not data.get("ok"):
         raise RuntimeError(f"Telegram hatası: {data.get('description')}")
+    return data["result"]
+
+
+def send_message(text: str) -> int:
+    """HTML biçimli mesaj gönderir, mesaj kimliğini döner; hata olursa istisna fırlatır."""
+    return _call("sendMessage", {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text,
+                                 "parse_mode": "HTML", "disable_web_page_preview": True})["message_id"]
+
+
+def edit_message(message_id: int, text: str) -> None:
+    """Gönderilmiş mesajın metnini değiştirir (ör. bilanço rakamları sonradan gelince)."""
+    try:
+        _call("editMessageText", {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "message_id": message_id, "text": text,
+                                  "parse_mode": "HTML", "disable_web_page_preview": True})
+    except RuntimeError as e:
+        if "not modified" not in str(e):  # aynı metin tekrar gönderildiyse sorun değil
+            raise

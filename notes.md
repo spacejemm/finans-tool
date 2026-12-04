@@ -63,9 +63,12 @@ Eklenecek özellikler (onaylandı):
    Public repoda 60 gün commit olmazsa GitHub zamanlanmış işleri durdurur: gerekirse canlı tutma işi eklenecek.
    43 sembolün hiç fiyat geçmişi yoktu; Tiingo limitiyle Actions gece turlarında dolduracak, sonra kontrol et.
    Yerel bilgisayardaki zamanlanmış görev varsa (Görev Zamanlayıcı) kapatılmalı, Actions ile çift mesaj gitmesin.
-2. **Bilanço sonucu mesajı**: bilanço günlerinde SEC EDGAR 8-K (Item 2.02) dakikada bir kontrol; mesajda açıklanma saati (TSİ),
-   basın bülteni linki, EPS/gelir gerçekleşen vs beklenen (Finnhub `epsActual`/`revenueActual`). Finnhub gecikmesi ölçülecek:
-   RBRK (30 Kas amc), CRWD/CRDO/MRVL (1 Ara amc) sonuçlarına Finnhub'ın ne zaman güncellendiğine bakılacak.
+2. **Bilanço sonucu mesajı** (4 Ara'da yapıldı, `results.yml` + `app/jobs/watch_results.py`): SEC 8-K Item 2.02 dakikada bir;
+   açıklanınca mesaj (saat TSİ + basın bülteni linki), rakamlar gelince aynı mesaj düzenlenir. EPS: Finnhub ya da Yahoo (önce gelen),
+   gelir: Finnhub. SEC tek tetik değil: CRWD gibi bildirimi bulunamayan olursa rakamın görünmesi de tetikler.
+   **Kontrol et:** ilk gerçek bilançolar AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc).
+   `earnings_results` tablosunda announced_at / eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi; yetersizse Claude API ile bültenden okuma.
+   Not: CRWD 1 Ara değil 23 Kas bmo açıklamış (eski not yanlıştı). Kullanıcı Claude API yerine Finnhub+Yahoo seçti.
 3. **Haftalık bağlantılı şirket taraması**: o haftanın bilanço takvimi (Finnhub `/calendar/earnings`, ~130 şirket/hafta) ile
    portföy/takip listesindeki şirketlerin rakipleri (Finnhub `/stock/peers`, sadece ABD sembolleri; yabancı `.TW`/`.TWO` vb. ayıklanır)
    kesiştirilir; bağlantılı olanlar takip listesine **otomatik eklenir**, Telegram'a "X eklendi: NVDA'nın rakibi, bilançosu Perşembe" gibi

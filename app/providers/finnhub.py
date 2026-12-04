@@ -55,3 +55,15 @@ def metrics(client: httpx.Client, symbol: str) -> dict:
     return {"pe": m.get("peTTM"), "forward_pe": m.get("forwardPE"), "peg": m.get("pegTTM"),
             "rev_growth": m.get("revenueGrowthQuarterlyYoy"), "high52": m.get("52WeekHigh"),
             "market_cap": m.get("marketCapitalization")}
+
+
+def earnings_actual(client: httpx.Client, symbol: str, day: date) -> dict | None:
+    """O günkü bilançonun beklenen ve gerçekleşen rakamları. Kaynak: Finnhub /calendar/earnings.
+    Açıklanmadıysa *_act alanları None olur; o gün bilanço yoksa None."""
+    j = _get(client, "/calendar/earnings", {"symbol": symbol, "from": day.isoformat(), "to": day.isoformat()})
+    for x in j.get("earningsCalendar") or []:
+        if x.get("date") == day.isoformat():
+            return {"eps_est": x.get("epsEstimate"), "eps_act": x.get("epsActual"),
+                    "rev_est": x.get("revenueEstimate"), "rev_act": x.get("revenueActual"),
+                    "quarter": x.get("quarter"), "year": x.get("year")}
+    return None
