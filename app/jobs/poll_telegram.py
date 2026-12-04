@@ -1,5 +1,5 @@
 """Telegram buton tıklamalarını işler (15 dakikada bir). Sadece kendi sohbetimizden gelen, tanınan butonlar işlenir:
-haftalık öneriyi takip listesine ekle ya da geç. Bot yazılı komut almaz.
+haftalık öneriyi takip listesine ekle. Bot yazılı komut almaz.
 
 Kullanım:  python -m app.jobs.poll_telegram
 """
@@ -33,12 +33,11 @@ def run() -> None:
                 answer_callback(cq["id"], "Bu buton artık geçerli değil.")
                 continue
             if sg.status == "pending":
-                sg.status = parsed[1]
-                if sg.status == "added":
-                    add_watch(s, sg.symbol, note=f"bağlantılı: {sg.related.replace(',', ', ')} rakibi")
+                sg.status = "added"
+                add_watch(s, sg.symbol, note=f"bağlantılı: {sg.related.replace(',', ', ')} rakibi")
                 handled += 1
                 touched.add((sg.week, sg.message_id))
-            answer_callback(cq["id"], f"{sg.symbol}: {'takibe eklendi' if sg.status == 'added' else 'geçildi'}")
+            answer_callback(cq["id"], f"{sg.symbol} takibe eklendi")
         s.merge(state)
         s.commit()  # önce kaydet, sonra mesajı güncelle (tekrar işlenirse durum zaten pending değil)
         held = {p.symbol for p in load_positions()}

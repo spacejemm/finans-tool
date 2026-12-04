@@ -55,8 +55,6 @@ def format_weekly(sugs: list[Suggestion], held: set[str], week: date) -> tuple[s
                f"   Rakibi: {esc(_related_text(sg.related.split(','), held))}"]
         if sg.status == "added":
             out.append("   ✅ takibe eklendi")
-        elif sg.status == "skipped":
-            out.append("   ➖ geçildi")
         return out
 
     def group(sg: Suggestion) -> str:  # sections() takip listesini ayırır; burada "sadece takibe bağlı" anlamında
@@ -68,15 +66,14 @@ def format_weekly(sugs: list[Suggestion], held: set[str], week: date) -> tuple[s
              ""]
     lines += sections(sugs, group, render, frozenset({"W"}))
     lines += ["", "<i>Kaynak: Finnhub bilanço takvimi ve rakip listesi (aynı sektör; tedarikçi/müşteri ilişkisi dahil değil). "
-                  "Butona bastıktan sonra eklenmesi 15-20 dk sürebilir.</i>"]
-    buttons = [[(f"➕ {sg.symbol} takibe ekle", f"s:{sg.id}:a"), ("Geç", f"s:{sg.id}:s")]
-               for sg in sugs if sg.status == "pending"]
+                  "Eklemek istediğinin butonuna bas (15-20 dk içinde eklenir); basmadıkların için bir şey yapılmaz.</i>"]
+    buttons = [[(f"➕ {sg.symbol} takibe ekle", f"s:{sg.id}:a")] for sg in sugs if sg.status == "pending"]
     return "\n".join(lines), buttons
 
 
 def parse_callback(data: str) -> tuple[int, str] | None:
-    """'s:<id>:a' → (id, 'added'); 's:<id>:s' → (id, 'skipped'); tanınmayan → None."""
+    """'s:<id>:a' → (id, 'added'); tanınmayan → None."""
     parts = (data or "").split(":")
-    if len(parts) != 3 or parts[0] != "s" or not parts[1].isdigit() or parts[2] not in ("a", "s"):
+    if len(parts) != 3 or parts[0] != "s" or not parts[1].isdigit() or parts[2] != "a":
         return None
-    return int(parts[1]), "added" if parts[2] == "a" else "skipped"
+    return int(parts[1]), "added"

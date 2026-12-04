@@ -20,12 +20,12 @@ def test_format_weekly_buttons_and_status():
     a = Suggestion(id=1, week=D, symbol="SNPS", day=D, hour="amc", related="PLTR,DDOG", status="pending", market_cap=81_900)
     b = Suggestion(id=2, week=D, symbol="THO", day=D, hour="", related="TSLA", status="added", market_cap=None)
     text, buttons = format_weekly([a, b], {"PLTR"}, date(2026, 12, 7))
-    assert buttons == [[("➕ SNPS takibe ekle", "s:1:a"), ("Geç", "s:1:s")]]  # eklenmiş olanın butonu yok
+    assert buttons == [[("➕ SNPS takibe ekle", "s:1:a")]]  # eklenmiş olanın butonu yok
     assert "PLTR (portföy) · DDOG (takip)" in text and "$81.90B" in text
     assert "✅ takibe eklendi" in text and text.index("<b>Portföy</b>") < text.index("SNPS") < text.index("<b>Takip listesi</b>")
 
 
 def test_parse_callback():
     assert parse_callback("s:12:a") == (12, "added")
-    assert parse_callback("s:12:s") == (12, "skipped")
+    assert parse_callback("s:12:s") is None  # eski "Geç" butonu artık yok
     assert parse_callback("s:x:a") is None and parse_callback("rm -rf") is None and parse_callback("") is None
