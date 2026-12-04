@@ -5,7 +5,19 @@ from sqlalchemy import Date, DateTime, Float, String, Text, UniqueConstraint, cr
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 load_dotenv()
-engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:///./finans.db"))
+
+
+def normalize_url(url: str) -> str:
+    """Neon'un verdiği postgres:// / postgresql:// adresini psycopg (v3) sürücüsüne yönlendirir."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+DATABASE_URL = normalize_url(os.environ.get("DATABASE_URL") or "sqlite:///./finans.db")
+# pool_pre_ping: Neon boştayken bağlantıyı kapatır (scale to zero); kopmuş bağlantıyı sessizce yeniler
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine)
 
 
