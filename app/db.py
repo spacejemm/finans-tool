@@ -168,9 +168,20 @@ class Suggestion(Base):
     hour: Mapped[str] = mapped_column(String(4), default="")
     related: Mapped[str] = mapped_column(Text, default="")  # bağlı olduğu bizim semboller, virgülle
     market_cap: Mapped[float | None] = mapped_column(Float, nullable=True)  # $ milyon (Finnhub)
+    info: Mapped[str] = mapped_column(Text, default="")  # gönderildiği andaki şirket tanıtımı (boş: artık gösterilmiyor)
     status: Mapped[str] = mapped_column(String(8), default="pending")  # pending | added | skipped
     message_id: Mapped[int | None] = mapped_column(nullable=True)
 
+
+class CompanyInfo(Base):
+    """Öneri mesajlarındaki kısa şirket tanıtımı (Yahoo). shown: kaç mesajda gösterildi (en fazla 5 kez gösterilir)."""
+    __tablename__ = "company_info"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), default="")
+    industry: Mapped[str] = mapped_column(String(120), default="")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    shown: Mapped[int] = mapped_column(default=0)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime)  # UTC
 
 class BotState(Base):
     """Bot için küçük anahtar-değer kayıtları (ör. Telegram getUpdates offset'i)."""

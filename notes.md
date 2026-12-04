@@ -72,10 +72,12 @@ Eklenecek özellikler (onaylandı):
 3. **Haftalık bağlantılı şirket taraması** (4 Ara'da yapıldı): `weekly-peers.yml` Pazartesi 08:30 TSİ, butonlar `telegram-buttons.yml`
    ile 15 dk'da bir işlenir. Kullanıcı otomatik ekleme yerine butonla onay istedi. Finnhub peers geniş (THO→TSLA, BRZE→WULF gibi
    gürültü); karşılıklılık filtresi işe yaramadı (ilişki hep simetrik), $2B piyasa değeri eşiği + mesajda piyasa değeri kondu.
+   Tek "takibe ekle" butonu (Geç kaldırıldı). Şirket tanıtımı Yahoo'dan İngilizce; Türkçe istenirse Claude API ile çevrilebilir.
    Fikir: aynı buton altyapısıyla DMA uyarısında "1 hafta sustur". Tedarikçi/müşteri ilişkisi için ileride LLM.
 4. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık %
    değişimi ısı haritası olarak (Telegram), + haftanın sektör haberleri. Haber seçimi/özeti için LLM (Claude API anahtarı) önerildi,
    kullanıcı henüz karar vermedi; aynı anahtarla bilanço rakamları basın bülteninden anında okunabilir.
 5. Günlük özet mesajı (09:00 TSİ + ABD kapanış sonrası) — MVP 4. adım.
-6. Panel notu: yerelde `uvicorn app.web:app --port 8001 --reload` ile açılıyor; 8000 portunda 30 Kas 22:41'den kalma eski bir sunucu (PID 26116) olabilir, eski kodla hata verir (kullanıcı kapatacak).
+6. **Paneli internete açmak** (kullanıcı 4 Ara'da onayladı, sıradaki iş): telefondan düzenleme için; Render gibi ücretsiz barındırma, DB zaten Neon.
+   Panel notu: yerelde `uvicorn app.web:app --port 8001 --reload` ile açılıyor; 8000 portunda 30 Kas 22:41'den kalma eski bir sunucu (PID 26116) olabilir, eski kodla hata verir (kullanıcı kapatacak).
 7. Tiingo saatlik limiti (50/saat): ~112 sembolde ilk geçmiş çekimi birkaç saate yayılıyor; Actions'ta portföy öncelikli sırayla sorun değil.

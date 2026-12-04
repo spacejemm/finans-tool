@@ -11,15 +11,16 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 from sqlalchemy import select
 
-from app.db import Peer, SessionLocal, Suggestion, init_db
+from app.db import CompanyInfo, Peer, SessionLocal, Suggestion, init_db
 from app.jobs import body, err, sym as _sym
 from app.market import ny_now
-from app.peers_scan import MAX_SUGGESTIONS, MIN_CAP, find_links, format_weekly
+from app.peers_scan import MAX_INFO_SHOWS, MAX_SUGGESTIONS, MIN_CAP, find_links, format_weekly, info_text
 from app.portfolio import load_positions, tracked_symbols
-from app.providers import finnhub
+from app.providers import finnhub, yahoo
 from app.telegram import send_message
 
 PEERS_MAX_AGE = timedelta(days=30)
+INFO_MAX_AGE = timedelta(days=90)
 PAUSE = 1.05  # Finnhub ~60 çağrı/dk
 
 
@@ -40,6 +41,24 @@ def refresh_peers(s, client: httpx.Client, symbols: list[str]) -> dict[str, list
         s.commit()
         time.sleep(PAUSE)
     return {sym: p.peers.split(",") if p.peers else [] for sym, p in have.items()}
+
+
+def attach_info(s, sugs: list[Suggestion], dry_run: bool) -> None:
+    """Tanıtımı MAX_INFO_SHOWS kez gösterilmemiş şirketlerin önerisine ekler; gösterim sayısını artırır."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    for sg in sugs:
+        ci = s.get(CompanyInfo, sg.symbol)
+        if ci and ci.shown >= MAX_INFO_SHOWS:
+            continue
+        if ci is None or now - ci.fetched_at > INFO_MAX_AGE:
+            d = yahoo.company_info(sg.symbol)
+            if d is None and ci is None:
+                continue
+            if d:
+                ci = s.merge(CompanyInfo(symbol=sg.symbol, shown=ci.shown if ci else 0, fetched_at=now, **d))
+        sg.info = info_text(ci.name, ci.industry, ci.summary)
+        if not dry_run:
+            ci.shown += 1
 
 
 def run(dry_run: bool, week: date | None = None) -> None:
@@ -72,6 +91,7 @@ def run(dry_run: bool, week: date | None = None) -> None:
         print(f"Takvimde {len(cal)} bilanço, bağlantılı {len(links)} şirket, eşik sonrası {len(sugs)} öneri.")
         if not sugs:
             return
+        attach_info(s, sugs, dry_run)
         if dry_run:
             for i, sg in enumerate(sugs, 1):
                 sg.id, sg.status = i, "pending"

@@ -9,6 +9,7 @@ from app.telegram import esc, sections
 
 DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
 MAX_SUGGESTIONS = 15  # mesaj ve buton sayısı makul kalsın
+MAX_INFO_SHOWS = 5  # şirket tanıtımı en fazla kaç mesajda gösterilir
 MIN_CAP = 2_000  # $ milyon; altı çok küçük şirket (Finnhub rakip listesi geniş, küçükler çoğunlukla gürültü)
 
 
@@ -51,8 +52,9 @@ def format_weekly(sugs: list[Suggestion], held: set[str], week: date) -> tuple[s
         when = f"{DAYS[sg.day.weekday()]} {sg.day.strftime('%d.%m')}"
         hour = HOUR_TEXT.get(sg.hour, sg.hour)
         cap = f" · piyasa değeri {money_short(sg.market_cap * 1e6)}" if sg.market_cap else ""
-        out = [f"🔗 <b>{esc(sg.symbol)}</b> · {when}" + (f", {hour}" if hour else "") + cap,
-               f"   Rakibi: {esc(_related_text(sg.related.split(','), held))}"]
+        out = [f"🔗 <b>{esc(sg.symbol)}</b> · {when}" + (f", {hour}" if hour else "") + cap]
+        out += [f"   {line}" for line in (sg.info or "").split("\n") if line]
+        out.append(f"   Rakibi: {esc(_related_text(sg.related.split(','), held))}")
         if sg.status == "added":
             out.append("   ✅ takibe eklendi")
         return out
@@ -77,3 +79,10 @@ def parse_callback(data: str) -> tuple[int, str] | None:
     if len(parts) != 3 or parts[0] != "s" or not parts[1].isdigit() or parts[2] != "a":
         return None
     return int(parts[1]), "added"
+
+
+def info_text(name: str, industry: str, summary: str) -> str:
+    """Öneri satırının altındaki tanıtım (HTML, satır satır)."""
+    head = " · ".join(x for x in (name, industry) if x)
+    lines = ([esc(head)] if head else []) + ([f"<i>{esc(summary)}</i>"] if summary else [])
+    return "\n".join(lines)
