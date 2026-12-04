@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date, datetime, timedelta, timezone
 import httpx
 
@@ -67,3 +68,22 @@ def earnings_actual(client: httpx.Client, symbol: str, day: date) -> dict | None
                     "rev_est": x.get("revenueEstimate"), "rev_act": x.get("revenueActual"),
                     "quarter": x.get("quarter"), "year": x.get("year")}
     return None
+
+
+US_SYMBOL = re.compile(r"[A-Z]{1,5}(\.[A-Z])?")
+
+
+def peers(client: httpx.Client, symbol: str) -> list[str]:
+    """Aynı sektördeki rakipler. Kaynak: Finnhub /stock/peers. Yabancı borsa sembolleri (2330.TW vb.) ve kendisi çıkarılır."""
+    out = []
+    for p in _get(client, "/stock/peers", {"symbol": symbol}) or []:
+        if p != symbol and p not in out and US_SYMBOL.fullmatch(p):
+            out.append(p)
+    return out
+
+
+def earnings_calendar(client: httpx.Client, start: date, end: date) -> list[dict]:
+    """Aralıktaki tüm ABD bilançoları: [{symbol, day, hour}]. Kaynak: Finnhub /calendar/earnings."""
+    j = _get(client, "/calendar/earnings", {"from": start.isoformat(), "to": end.isoformat()})
+    return [{"symbol": x["symbol"], "day": date.fromisoformat(x["date"]), "hour": x.get("hour") or ""}
+            for x in j.get("earningsCalendar") or [] if x.get("symbol") and x.get("date")]

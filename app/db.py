@@ -149,5 +149,35 @@ class EarningsResult(Base):
     message_id: Mapped[int | None] = mapped_column(nullable=True)
 
 
+class Peer(Base):
+    """Şirketin rakipleri (Finnhub /stock/peers, sadece ABD sembolleri, kendisi hariç). Ayda bir yenilenir."""
+    __tablename__ = "peers"
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    peers: Mapped[str] = mapped_column(Text, default="")  # virgülle ayrılmış
+    fetched_at: Mapped[datetime] = mapped_column(DateTime)  # UTC
+
+
+class Suggestion(Base):
+    """Haftalık taramanın takip listesi önerisi; Telegram butonuyla eklenir ya da geçilir."""
+    __tablename__ = "suggestions"
+    __table_args__ = (UniqueConstraint("week", "symbol"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[date] = mapped_column(Date)            # haftanın Pazartesi'si
+    symbol: Mapped[str] = mapped_column(String(12))
+    day: Mapped[date] = mapped_column(Date)             # bilanço günü
+    hour: Mapped[str] = mapped_column(String(4), default="")
+    related: Mapped[str] = mapped_column(Text, default="")  # bağlı olduğu bizim semboller, virgülle
+    market_cap: Mapped[float | None] = mapped_column(Float, nullable=True)  # $ milyon (Finnhub)
+    status: Mapped[str] = mapped_column(String(8), default="pending")  # pending | added | skipped
+    message_id: Mapped[int | None] = mapped_column(nullable=True)
+
+
+class BotState(Base):
+    """Bot için küçük anahtar-değer kayıtları (ör. Telegram getUpdates offset'i)."""
+    __tablename__ = "bot_state"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)

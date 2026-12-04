@@ -41,17 +41,37 @@ def _call(method: str, payload: dict) -> dict:
     return data["result"]
 
 
-def send_message(text: str) -> int:
-    """HTML biçimli mesaj gönderir, mesaj kimliğini döner; hata olursa istisna fırlatır."""
-    return _call("sendMessage", {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text,
-                                 "parse_mode": "HTML", "disable_web_page_preview": True})["message_id"]
+def send_message(text: str, buttons: list[list[tuple[str, str]]] | None = None) -> int:
+    """HTML biçimli mesaj gönderir, mesaj kimliğini döner; hata olursa istisna fırlatır.
+    buttons: satır satır (yazı, callback_data) çiftleri; mesajın altında buton olarak çıkar."""
+    return _call("sendMessage", {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text, "parse_mode": "HTML",
+                                 "disable_web_page_preview": True, **_markup(buttons)})["message_id"]
 
 
-def edit_message(message_id: int, text: str) -> None:
-    """Gönderilmiş mesajın metnini değiştirir (ör. bilanço rakamları sonradan gelince)."""
+def _markup(buttons: list[list[tuple[str, str]]] | None) -> dict:
+    if buttons is None:
+        return {}
+    return {"reply_markup": {"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in row] for row in buttons]}}
+
+
+def edit_message(message_id: int, text: str, buttons: list[list[tuple[str, str]]] | None = None) -> None:
+    """Gönderilmiş mesajın metnini (ve butonlarını) değiştirir. buttons=[] butonları kaldırır."""
     try:
         _call("editMessageText", {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "message_id": message_id, "text": text,
-                                  "parse_mode": "HTML", "disable_web_page_preview": True})
+                                  "parse_mode": "HTML", "disable_web_page_preview": True, **_markup(buttons)})
     except RuntimeError as e:
         if "not modified" not in str(e):  # aynı metin tekrar gönderildiyse sorun değil
             raise
+
+
+def get_updates(offset: int) -> list[dict]:
+    """Bota gelen olaylar (buton tıklamaları). Telegram 24 saat saklar; offset işlenenleri onaylar."""
+    return _call("getUpdates", {"offset": offset, "timeout": 0, "allowed_updates": ["callback_query"]})
+
+
+def answer_callback(callback_id: str, text: str) -> None:
+    """Tıklamaya kısa yanıt (Telegram'da üstte beliren bildirim). Eski tıklamalarda hata verir, yok sayılır."""
+    try:
+        _call("answerCallbackQuery", {"callback_query_id": callback_id, "text": text})
+    except (RuntimeError, httpx.HTTPError):
+        pass

@@ -1,0 +1,22 @@
+# Pazartesi sabahı: bu hafta bilanço açıklayan, hisselerinin rakibi olan şirketleri butonlu mesajla önerir.
+name: Haftalık bağlantılı bilançolar
+on:
+  schedule:
+    - cron: "30 5 * * 1"  # Pazartesi 08:30 TSİ
+  workflow_dispatch:
+concurrency: { group: db-jobs, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m app.jobs.weekly_peers
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

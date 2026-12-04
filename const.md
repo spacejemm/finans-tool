@@ -12,7 +12,7 @@
 ## Ürün kararları
 - Arayüzler: **web paneli + Telegram botu** (ikisi de yapılacak).
 - Bildirimler bilgisayar kapalıyken de çalışmalı → uygulama sürekli çalışan bir sunucuda (Railway) barınacak.
-- **Telegram botu tek yönlüdür**: kullanıcı Telegram'dan komut/mesaj yazmaz, bot sadece mesaj gönderir. Hisse ekleme/çıkarma, alarm kuralları ve tüm düzenleme **sadece web panelinden** yapılır. Bot, portföy ve takip listesini veritabanından okuyup ona göre aksiyon alır (alarm, özet).
+- **Telegram botu komut almaz**: kullanıcı Telegram'dan yazı/komut yazmaz. Tek istisna mesajlardaki **onay butonları** (4 Ara 2026 kararı; ör. haftalık öneride "takibe ekle / geç"); tıklamalar 15 dakikada bir işlenir, sadece kendi sohbetimizden gelen ve tanınan butonlar kabul edilir. Geri kalan tüm düzenleme (hisse ekleme/çıkarma, alarm kuralları) **web panelinden** yapılır. Bot, portföy ve takip listesini veritabanından okuyup ona göre aksiyon alır (alarm, özet).
 - Telegram botu: ad `finanstool`, kullanıcı adı `finanstoolbot`. Token `.env`'de (`TELEGRAM_BOT_TOKEN`), asla repoda değil.
 - **Her bildirim kaynağıyla gelir**: haber/SEC için orijinal link, fiyat/DMA için veri sağlayıcı adı ve veri zamanı.
 - Günlük özet iki kez: **09:00 TSİ** (sabah) ve **ABD resmi seans kapanışından sonra**. Saatler TSİ, ABD saat değişimi (EST/EDT) takvimden hesaplanır.
@@ -26,6 +26,7 @@
 - Veri kaynakları (onaylandı): fiyat geçmişi **Tiingo**, haber ve bilanço takvimi **Finnhub**, SEC bildirimleri **SEC EDGAR**; yedek yfinance. Kaynak, sağlayıcı katmanı arkasında tutulur (değiştirilebilir).
 - Bilanço takvimi (Finnhub): **14, 7, 5, 3 ve 1 gün** kala Telegram uyarısı, her kademe bilanço başına bir kez; ilk görüldüğünde birden fazla kademe vadesi geldiyse sadece en yakını gider. Uyarısı gönderilmiş bilançonun tarihi kayarsa ayrıca bildirilir. Panelde 30 günlük takvim + tabloda "Bilanço" sütunu. Mesajda tipik açıklama aralığı TSİ olarak yazılır (Finnhub kesin saat vermez). İş günde bir kez (`python -m app.jobs.check_earnings`).
 - **Bilanço sonucu** açıklanınca da mesaj istenir: açıklanma saati (TSİ) + EPS/gelir gerçekleşen vs beklenen + kaynak linki (yapılacak).
+- **Haftalık bağlantılı bilançolar** (Pazartesi 08:30 TSİ): o hafta bilanço açıklayan, takip edilmeyen ama portföy/takip listesindeki hisselerin rakibi olan şirketler (Finnhub peers, piyasa değeri ≥ $2B, en fazla 15) butonla önerilir; otomatik ekleme yok.
 - **Haftalık sektör raporu** (Cuma kapanışından sonra): sektörlerin haftalık % değişimi (ısı haritası) + o haftanın sektörlerle ilgili önemli haberleri (yapılacak).
 - Panelde temel metrikler (Finnhub, günde bir): P/E (TTM), Forward P/E, PEG (TTM), son çeyrek gelir büyümesi (YoY), 52 hafta zirvesinden uzaklık, piyasa değeri. Tabloda "Özet / Temel" görünüm geçişi.
 - MVP sırası: (1) watchlist/portföy tablosu + DMA uzaklığı, (2) DMA yakınlık alarmı (Telegram), (3) bilanço takvimi + uyarı, (4) günlük özet mesajı. Sonra: haber özeti, SEC/insider, özel alarm kuralları, yoğunlaşma, endeks kıyası, strateji tarayıcı.

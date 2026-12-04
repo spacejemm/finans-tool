@@ -69,10 +69,10 @@ Eklenecek özellikler (onaylandı):
    **Kontrol et:** ilk gerçek bilançolar AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc).
    `earnings_results` tablosunda announced_at / eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi; yetersizse Claude API ile bültenden okuma.
    Not: CRWD 1 Ara değil 23 Kas bmo açıklamış (eski not yanlıştı). Kullanıcı Claude API yerine Finnhub+Yahoo seçti.
-3. **Haftalık bağlantılı şirket taraması**: o haftanın bilanço takvimi (Finnhub `/calendar/earnings`, ~130 şirket/hafta) ile
-   portföy/takip listesindeki şirketlerin rakipleri (Finnhub `/stock/peers`, sadece ABD sembolleri; yabancı `.TW`/`.TWO` vb. ayıklanır)
-   kesiştirilir; bağlantılı olanlar takip listesine **otomatik eklenir**, Telegram'a "X eklendi: NVDA'nın rakibi, bilançosu Perşembe" gibi
-   gerekçeyle bildirilir. Tedarikçi/müşteri ilişkisi ücretsiz veride yok (Finnhub supply chain ücretli); LLM ile genişletilebilir.
+3. **Haftalık bağlantılı şirket taraması** (4 Ara'da yapıldı): `weekly-peers.yml` Pazartesi 08:30 TSİ, butonlar `telegram-buttons.yml`
+   ile 15 dk'da bir işlenir. Kullanıcı otomatik ekleme yerine butonla onay istedi. Finnhub peers geniş (THO→TSLA, BRZE→WULF gibi
+   gürültü); karşılıklılık filtresi işe yaramadı (ilişki hep simetrik), $2B piyasa değeri eşiği + mesajda piyasa değeri kondu.
+   Fikir: aynı buton altyapısıyla DMA uyarısında "1 hafta sustur". Tedarikçi/müşteri ilişkisi için ileride LLM.
 4. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık %
    değişimi ısı haritası olarak (Telegram), + haftanın sektör haberleri. Haber seçimi/özeti için LLM (Claude API anahtarı) önerildi,
    kullanıcı henüz karar vermedi; aynı anahtarla bilanço rakamları basın bülteninden anında okunabilir.

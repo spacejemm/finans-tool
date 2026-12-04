@@ -1,0 +1,22 @@
+# 15 dakikada bir Telegram buton tıklamalarını işler (ör. "takibe ekle"). Telegram tıklamaları 24 saat saklar.
+# Sadece gereken paketler kurulur ki her tur kısa sürsün.
+name: Telegram butonları
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+concurrency: { group: telegram-poll, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: pip install httpx sqlalchemy "psycopg[binary]" python-dotenv tzdata
+      - run: python -m app.jobs.poll_telegram
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

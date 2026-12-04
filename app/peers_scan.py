@@ -1,0 +1,82 @@
+"""Haftalık bağlantılı şirket taraması: bu hafta bilanço açıklayan, takip etmediğimiz ama hisselerimizin rakibi olan
+şirketleri bulur; Telegram mesajı ve onay butonlarını üretir (saf mantık, ağ yok)."""
+from dataclasses import dataclass
+from datetime import date
+
+from app.db import Suggestion
+from app.earnings import HOUR_TEXT, money_short
+from app.telegram import esc, sections
+
+DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+MAX_SUGGESTIONS = 15  # mesaj ve buton sayısı makul kalsın
+MIN_CAP = 2_000  # $ milyon; altı çok küçük şirket (Finnhub rakip listesi geniş, küçükler çoğunlukla gürültü)
+
+
+@dataclass
+class Link:
+    symbol: str
+    day: date
+    hour: str
+    related: list[str]  # bağlı olduğu bizim semboller (portföy önce)
+
+
+def find_links(calendar: list[dict], tracked: list[str], held: set[str], peers: dict[str, list[str]]) -> list[Link]:
+    """calendar: [{symbol, day, hour}]. Takip etmediğimiz ve bizim bir hissemizin rakibi olan şirketler.
+    Sıra: portföye bağlı olanlar önce, sonra bağlantı sayısı, sonra tarih."""
+    tracked_set = set(tracked)
+    seen, out = set(), []
+    for e in sorted(calendar, key=lambda x: (x["day"], x["symbol"])):
+        sym = e["symbol"]
+        if sym in tracked_set or sym in seen:
+            continue
+        related = [t for t in tracked if sym in peers.get(t, [])]
+        if related:
+            seen.add(sym)
+            related.sort(key=lambda t: (t not in held, tracked.index(t)))
+            out.append(Link(sym, e["day"], e["hour"], related))
+    out.sort(key=lambda l: (not any(r in held for r in l.related), -len(l.related), l.day, l.symbol))
+    return out
+
+
+def _related_text(related: list[str], held: set[str]) -> str:
+    p = [r for r in related if r in held]
+    w = [r for r in related if r not in held]
+    parts = ([f"{', '.join(p)} (portföy)"] if p else []) + ([f"{', '.join(w)} (takip)"] if w else [])
+    return " · ".join(parts)
+
+
+def format_weekly(sugs: list[Suggestion], held: set[str], week: date) -> tuple[str, list[list[tuple[str, str]]]]:
+    """Mesaj metni ve bekleyen öneriler için butonlar. Başlıklar: portföye bağlı / sadece takip listesine bağlı."""
+    def render(sg: Suggestion) -> list[str]:
+        when = f"{DAYS[sg.day.weekday()]} {sg.day.strftime('%d.%m')}"
+        hour = HOUR_TEXT.get(sg.hour, sg.hour)
+        cap = f" · piyasa değeri {money_short(sg.market_cap * 1e6)}" if sg.market_cap else ""
+        out = [f"🔗 <b>{esc(sg.symbol)}</b> · {when}" + (f", {hour}" if hour else "") + cap,
+               f"   Rakibi: {esc(_related_text(sg.related.split(','), held))}"]
+        if sg.status == "added":
+            out.append("   ✅ takibe eklendi")
+        elif sg.status == "skipped":
+            out.append("   ➖ geçildi")
+        return out
+
+    def group(sg: Suggestion) -> str:  # sections() takip listesini ayırır; burada "sadece takibe bağlı" anlamında
+        return "P" if any(r in held for r in sg.related.split(",")) else "W"
+
+    end = date.fromordinal(week.toordinal() + 4)
+    lines = ["<b>🔗 finanstool · Bu haftanın bağlantılı bilançoları</b>",
+             f"<i>{week.strftime('%d.%m')}–{end.strftime('%d.%m')} · takip etmediğin ama hisselerinin rakibi olan şirketler</i>",
+             ""]
+    lines += sections(sugs, group, render, frozenset({"W"}))
+    lines += ["", "<i>Kaynak: Finnhub bilanço takvimi ve rakip listesi (aynı sektör; tedarikçi/müşteri ilişkisi dahil değil). "
+                  "Butona bastıktan sonra eklenmesi 15-20 dk sürebilir.</i>"]
+    buttons = [[(f"➕ {sg.symbol} takibe ekle", f"s:{sg.id}:a"), ("Geç", f"s:{sg.id}:s")]
+               for sg in sugs if sg.status == "pending"]
+    return "\n".join(lines), buttons
+
+
+def parse_callback(data: str) -> tuple[int, str] | None:
+    """'s:<id>:a' → (id, 'added'); 's:<id>:s' → (id, 'skipped'); tanınmayan → None."""
+    parts = (data or "").split(":")
+    if len(parts) != 3 or parts[0] != "s" or not parts[1].isdigit() or parts[2] not in ("a", "s"):
+        return None
+    return int(parts[1]), "added" if parts[2] == "a" else "skipped"
