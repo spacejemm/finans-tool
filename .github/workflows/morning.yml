@@ -1,0 +1,23 @@
+# Sabah: bilanço takvimi + yaklaşan bilanço uyarıları (14/7/5/3/1 gün kala), haberler.
+name: Sabah işleri
+on:
+  schedule:
+    - cron: "0 6 * * 1-5"  # 09:00 TSİ
+  workflow_dispatch:
+concurrency: { group: db-jobs, cancel-in-progress: false }
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m app.jobs.check_earnings
+      - run: python -m app.jobs.update_news

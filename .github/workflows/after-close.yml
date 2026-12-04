@@ -1,0 +1,30 @@
+# Kapanış sonrası: günlük kapanışlar (Tiingo), temel metrikler, kapanışa göre DMA uyarıları.
+# Tiingo ücretsiz katman saatte 50 istek: ~130 sembol 23:20-02:20 UTC arası 4 tura yayılır
+# (iş sadece eksik olanları çeker; güncel olanlar istek harcamaz).
+name: Kapanış sonrası
+on:
+  schedule:
+    - cron: "20 23 * * 1-5"     # 02:20 TSİ
+    - cron: "20 0,1,2 * * 2-6"  # aynı gecenin devamı (UTC'de ertesi gün)
+  workflow_dispatch:
+concurrency: { group: db-jobs, cancel-in-progress: false }
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+  FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Temel metrikler (gecenin ilk turunda)
+        if: github.event.schedule == '20 23 * * 1-5' || github.event_name == 'workflow_dispatch'
+        run: python -m app.jobs.update_fundamentals
+      - name: Kapanışlar + DMA uyarıları
+        run: python -m app.jobs.check_alerts
