@@ -39,3 +39,11 @@ def test_describe_status():
     assert describe(Signal("VOO", 50, "cross_down", 100, 101, -1.0, D1)) == "SMA50'nin altına indi"
     assert describe(Signal("VOO", 50, "critical", 100, 98.6, 1.42, D1)) == "SMA50'ye %1.4 yakın (üstünde)"
     assert describe(Signal("VOO", 200, "approaching", 100, 104, -3.8, D1)) == "SMA200'e %3.8 yakın (altında)"
+
+
+def test_sections_groups_portfolio_then_watch():
+    from app.telegram import sections
+    out = sections(["NVDA", "LLY", "AMD"], lambda s: s, lambda s: [s], frozenset({"LLY"}))
+    assert out == ["<b>Portföy</b>", "NVDA", "AMD", "", "<b>Takip listesi</b>", "LLY"]
+    assert sections(["NVDA"], lambda s: s, lambda s: [s], frozenset()) == ["<b>Portföy</b>", "NVDA"]
+    assert sections([], lambda s: s, lambda s: [s], frozenset()) == []

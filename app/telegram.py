@@ -9,6 +9,21 @@ def esc(text: str) -> str:
     return html.escape(str(text), quote=False)
 
 
+def sections(items: list, symbol_of, render, watch: frozenset[str]) -> list[str]:
+    """Mesaj satırlarını 'Portföy' ve 'Takip listesi' başlıkları altında gruplar (sıra korunur; boş grup yazılmaz).
+    render(item) -> o öğenin satırları."""
+    out: list[str] = []
+    for title, group in (("Portföy", [i for i in items if symbol_of(i) not in watch]),
+                         ("Takip listesi", [i for i in items if symbol_of(i) in watch])):
+        if group:
+            if out:
+                out.append("")
+            out.append(f"<b>{title}</b>")
+            for i in group:
+                out += render(i)
+    return out
+
+
 def send_message(text: str) -> None:
     """HTML biçimli mesaj gönderir; hata olursa istisna fırlatır."""
     tok, chat = os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"]

@@ -39,7 +39,9 @@ def test_money_short():
 def test_message():
     u = Upcoming("LLY", date(2027, 2, 2), "bmo", 4, 2026, 11.3163, 24_868_703_476)
     msg = format_message([(u, 1)], [("RKLB", date(2027, 2, 20), date(2027, 2, 24))], "09:00", frozenset({"LLY"}))
-    assert "LLY</b> 👁" in msg and "takip listesi" in msg
+    assert "👁" not in msg
+    assert msg.index("<b>Takip listesi</b>") < msg.index("LLY</b>")  # LLY takip başlığı altında
+    assert msg.index("<b>Portföy</b>") < msg.index("RKLB</b>")       # RKLB portföy başlığı altında
     assert "yarın" in msg and "açılış öncesi" in msg and "mali Ç4 2026" in msg and "TSİ ~14:00–17:30" in msg
     assert "$11.32" in msg and "$24.87B" in msg
     assert "20.02.2027 → 24.02.2027" in msg

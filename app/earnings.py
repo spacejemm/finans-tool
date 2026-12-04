@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 
 from app.market import NY, TR
+from app.telegram import sections
 
 TIERS = (14, 7, 5, 3, 1)  # kaç gün kala uyarılır (her kademe bilanço başına bir kez)
 # Finnhub kesin saat vermez; şirketlerin tipik açıklama aralıkları (New York saati)
@@ -69,19 +70,26 @@ def format_message(items: list[tuple[Upcoming, int]], changed: list[tuple[str, d
                    fetched_tr: str, watch: frozenset[str] = frozenset()) -> str:
     """items: (bilanço, kalan gün); changed: (hisse, eski tarih, yeni tarih)."""
     lines = ["<b>📅 finanstool · Bilanço takvimi</b>", ""]
-    for u, left in sorted(items, key=lambda x: x[1]):
+    def render(item) -> list[str]:
+        u, left = item
         q = f" · mali Ç{u.quarter} {u.year}" if u.quarter and u.year else ""
-        tag = " 👁" if u.symbol in watch else ""
         win = tr_window(u.day, u.hour)
-        lines.append(f"🗓 <b>{u.symbol}</b>{tag} · {when_text(left)}, {u.day.strftime('%d.%m.%Y')}{q}")
-        lines.append(f"   {HOUR_TEXT.get(u.hour, u.hour)}" + (f" · {win}" if win else ""))
+        out = [f"🗓 <b>{u.symbol}</b> · {when_text(left)}, {u.day.strftime('%d.%m.%Y')}{q}",
+               f"   {HOUR_TEXT.get(u.hour, u.hour)}" + (f" · {win}" if win else "")]
         if u.eps_est is not None or u.rev_est is not None:
             eps = f"${u.eps_est:,.2f}" if u.eps_est is not None else "—"
-            lines.append(f"   Beklenti: EPS {eps} · Gelir {money_short(u.rev_est)}")
-    for sym, old, new in changed:
-        lines.append(f"🔁 <b>{sym}</b> · bilanço tarihi değişti: {old.strftime('%d.%m.%Y')} → {new.strftime('%d.%m.%Y')}")
-    if any(u.symbol in watch for u, _ in items):
-        lines += ["", "👁 = takip listesi"]
+            out.append(f"   Beklenti: EPS {eps} · Gelir {money_short(u.rev_est)}")
+        return out
+
+    def render_changed(c) -> list[str]:
+        sym, old, new = c
+        return [f"🔁 <b>{sym}</b> · bilanço tarihi değişti: {old.strftime('%d.%m.%Y')} → {new.strftime('%d.%m.%Y')}"]
+
+    lines += sections(sorted(items, key=lambda x: x[1]), lambda x: x[0].symbol, render, watch)
+    if changed:
+        if items:
+            lines.append("")
+        lines += sections(changed, lambda c: c[0], render_changed, watch)
     lines += ["", f"<i>Kaynak: Finnhub bilanço takvimi ({fetched_tr} TSİ); tarihler ABD saatine göre, "
                   "TSİ saatleri şirketlerin tipik açıklama aralığıdır</i>"]
     return "\n".join(lines)
