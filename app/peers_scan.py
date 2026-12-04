@@ -1,5 +1,6 @@
 """Haftalık bağlantılı şirket taraması: bu hafta bilanço açıklayan, takip etmediğimiz ama hisselerimizin rakibi olan
 şirketleri bulur; Telegram mesajı ve onay butonlarını üretir (saf mantık, ağ yok)."""
+import re
 from dataclasses import dataclass
 from datetime import date
 
@@ -81,8 +82,26 @@ def parse_callback(data: str) -> tuple[int, str] | None:
     return int(parts[1]), "added"
 
 
+LEAD = re.compile(r"^(?:together with its subsidiaries,\s*|through its subsidiaries,\s*|operates as\s+|engages in\s+)+", re.I)
+
+
+def short_summary(name: str, summary: str, max_len: int = 140) -> str:
+    """Açıklamanın başındaki şirket adını ve kalıp ifadeleri atar: 'THOR Industries, Inc., together with its
+    subsidiaries, manufactures RVs.' → 'Manufactures RVs.'"""
+    text = summary or ""
+    if name and text.startswith(name):
+        text = text[len(name):].lstrip(" ,")
+    else:  # ad farklı yazılmışsa (ör. 'Synopsys, Inc.' / 'Synopsys Inc') ilk virgüle kadar olan unvanı at
+        text = re.sub(r"^[^,.]*?,?\s*\b(?:Inc|Corp|Corporation|Ltd|Co|Company|plc|N\.V|S\.A)\.?,?\s+", "", text)
+    text = LEAD.sub("", text)
+    text = text[:1].upper() + text[1:]
+    if len(text) > max_len:
+        text = text[:max_len].rsplit(" ", 1)[0].rstrip(",;") + "…"
+    return text
+
+
 def info_text(name: str, industry: str, summary: str) -> str:
-    """Öneri satırının altındaki tanıtım (HTML, satır satır)."""
-    head = " · ".join(x for x in (name, industry) if x)
-    lines = ([esc(head)] if head else []) + ([f"<i>{esc(summary)}</i>"] if summary else [])
-    return "\n".join(lines)
+    """Öneri satırının altındaki tek satırlık tanıtım (HTML): sektör · ne iş yaptığı."""
+    short = short_summary(name, summary)
+    parts = ([esc(industry)] if industry else []) + ([f"<i>{esc(short)}</i>"] if short else [])
+    return " · ".join(parts)

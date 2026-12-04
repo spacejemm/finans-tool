@@ -57,6 +57,15 @@ def test_info_shown_at_most_five_times(monkeypatch):
         assert shown == [True] * MAX_INFO_SHOWS + [False, False]
         assert calls == ["THO"]  # Yahoo'ya bir kez gidilir, sonra DB'den
         sg = Suggestion(week=D, symbol="THO", day=D, hour="", related="TSLA", status="pending", info="")
-    sg.info = "Thor &lt;Ind&gt; · RV\n<i>Makes RVs.</i>"
+    sg.info = "RV · <i>Makes RVs.</i>"
     text, _ = format_weekly([sg], set(), date(2026, 12, 7))
-    assert "   Thor &lt;Ind&gt; · RV\n   <i>Makes RVs.</i>\n   Rakibi: TSLA (takip)" in text
+    assert "   RV · <i>Makes RVs.</i>\n   Rakibi: TSLA (takip)" in text
+
+
+def test_short_summary():
+    from app.peers_scan import info_text, short_summary
+    assert short_summary("THOR Industries, Inc.", "THOR Industries, Inc., together with its subsidiaries, "
+                         "manufactures and sells recreational vehicles.") == "Manufactures and sells recreational vehicles."
+    assert short_summary("Adobe Inc.", "Adobe Inc. operates as a technology company worldwide.") == "A technology company worldwide."
+    assert short_summary("Synopsys Inc", "Synopsys, Inc. provides design IP.") == "Provides design IP."
+    assert info_text("X Corp.", "Uranium", "X Corp. engages in uranium mining.") == "Uranium · <i>Uranium mining.</i>"
