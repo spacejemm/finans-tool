@@ -54,12 +54,14 @@ Eklenecek özellikler (onaylandı):
 - Çalışma ortamı: yerel mi, sunucuda (örn. Railway) mı? Bildirimler için sürekli çalışan bir servis gerekir.
 - Örnek platformun ayrıntılı incelemesi ve adresi: `private/notes-private.md` (repoya girmez).
 
-## Sıradaki işler (1 Ara 2026'da devam)
-1. **Neon Postgres + GitHub Actions**: temiz geçmiş 4 Ara'da GitHub'a force push edildi. psycopg + `scripts/migrate_to_postgres.py` hazır.
-   Kullanıcı neon.tech'te proje açıp `DATABASE_URL`'i `.env`'ye koyacak (sohbete yazmayacak); sonra `python -m scripts.migrate_to_postgres`.
-   Ardından: `gh secret set` ile secret'lar, workflow'lar
-   (seans içi DMA kontrolü, günlük bilanço + temel metrik + fiyat işleri, haftalık rapor). Repo o gün **public** yapılacak
-   (geçmiş 30 Kas'ta tek commit'e indirildi, örnek platform ayrıntıları private'a taşındı; public'e çevirmeden önce son bir kontrol).
+## Sıradaki işler (4 Ara 2026'da devam)
+1. **Neon Postgres + GitHub Actions** (4 Ara 2026'da kuruldu): veri Neon'da (Frankfurt), yerel `.env` de Neon'u gösteriyor;
+   `finans.db` yerelde yedek olarak duruyor. Secret'lar eklendi (DATABASE_URL, TIINGO, FINNHUB, TELEGRAM x2).
+   Workflow'lar: `dma.yml` (hafta içi 13-20 UTC 15 dk'da bir), `after-close.yml` (23:20 + 00/01/02:20 UTC; temel metrik ilk turda),
+   `morning.yml` (06:00 UTC = 09:00 TSİ; bilanço uyarısı + haberler). İlk elle çalıştırma başarılı.
+   Açık: repo **public** yapılmadı (private'ta ayda 2000 dk; DMA işi tek başına ~1500+ dk/ay yer). Gizli veri kontrolü 4 Ara'da yapıldı, temiz.
+   43 sembolün hiç fiyat geçmişi yoktu; Tiingo limitiyle Actions gece turlarında dolduracak, sonra kontrol et.
+   Yerel bilgisayardaki zamanlanmış görev varsa (Görev Zamanlayıcı) kapatılmalı, Actions ile çift mesaj gitmesin.
 2. **Bilanço sonucu mesajı**: bilanço günlerinde SEC EDGAR 8-K (Item 2.02) dakikada bir kontrol; mesajda açıklanma saati (TSİ),
    basın bülteni linki, EPS/gelir gerçekleşen vs beklenen (Finnhub `epsActual`/`revenueActual`). Finnhub gecikmesi ölçülecek:
    RBRK (30 Kas amc), CRWD/CRDO/MRVL (1 Ara amc) sonuçlarına Finnhub'ın ne zaman güncellendiğine bakılacak.
