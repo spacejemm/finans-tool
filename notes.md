@@ -59,7 +59,8 @@ Eklenecek özellikler (onaylandı):
    `finans.db` yerelde yedek olarak duruyor. Secret'lar eklendi (DATABASE_URL, TIINGO, FINNHUB, TELEGRAM x2).
    Workflow'lar: `dma.yml` (hafta içi 13-20 UTC 15 dk'da bir), `after-close.yml` (23:20 + 00/01/02:20 UTC; temel metrik ilk turda),
    `morning.yml` (06:00 UTC = 09:00 TSİ; bilanço uyarısı + haberler). İlk elle çalıştırma başarılı.
-   Açık: repo **public** yapılmadı (private'ta ayda 2000 dk; DMA işi tek başına ~1500+ dk/ay yer). Gizli veri kontrolü 4 Ara'da yapıldı, temiz.
+   Repo 4 Ara'da **public** yapıldı. Actions logları maskeli (app/jobs/__init__.py: sembol, mesaj içeriği, hata ayrıntısı yazılmaz).
+   Public repoda 60 gün commit olmazsa GitHub zamanlanmış işleri durdurur: gerekirse canlı tutma işi eklenecek.
    43 sembolün hiç fiyat geçmişi yoktu; Tiingo limitiyle Actions gece turlarında dolduracak, sonra kontrol et.
    Yerel bilgisayardaki zamanlanmış görev varsa (Görev Zamanlayıcı) kapatılmalı, Actions ile çift mesaj gitmesin.
 2. **Bilanço sonucu mesajı**: bilanço günlerinde SEC EDGAR 8-K (Item 2.02) dakikada bir kontrol; mesajda açıklanma saati (TSİ),
