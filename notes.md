@@ -54,30 +54,43 @@ Eklenecek özellikler (onaylandı):
 - Çalışma ortamı: yerel mi, sunucuda (örn. Railway) mı? Bildirimler için sürekli çalışan bir servis gerekir.
 - Örnek platformun ayrıntılı incelemesi ve adresi: `private/notes-private.md` (repoya girmez).
 
-## Sıradaki işler (4 Ara 2026'da devam)
-1. **Neon Postgres + GitHub Actions** (4 Ara 2026'da kuruldu): veri Neon'da (Frankfurt), yerel `.env` de Neon'u gösteriyor;
-   `finans.db` yerelde yedek olarak duruyor. Secret'lar eklendi (DATABASE_URL, TIINGO, FINNHUB, TELEGRAM x2).
-   Workflow'lar: `dma.yml` (hafta içi 13-20 UTC 15 dk'da bir), `after-close.yml` (23:20 + 00/01/02:20 UTC; temel metrik ilk turda),
-   `morning.yml` (06:00 UTC = 09:00 TSİ; bilanço uyarısı + haberler). İlk elle çalıştırma başarılı.
-   Repo 4 Ara'da **public** yapıldı. Actions logları maskeli (app/jobs/__init__.py: sembol, mesaj içeriği, hata ayrıntısı yazılmaz).
-   Public repoda 60 gün commit olmazsa GitHub zamanlanmış işleri durdurur: gerekirse canlı tutma işi eklenecek.
-   43 sembolün hiç fiyat geçmişi yoktu; Tiingo limitiyle Actions gece turlarında dolduracak, sonra kontrol et.
-   Yerel bilgisayardaki zamanlanmış görev varsa (Görev Zamanlayıcı) kapatılmalı, Actions ile çift mesaj gitmesin.
-2. **Bilanço sonucu mesajı** (4 Ara'da yapıldı, `results.yml` + `app/jobs/watch_results.py`): SEC 8-K Item 2.02 dakikada bir;
-   açıklanınca mesaj (saat TSİ + basın bülteni linki), rakamlar gelince aynı mesaj düzenlenir. EPS: Finnhub ya da Yahoo (önce gelen),
-   gelir: Finnhub. SEC tek tetik değil: CRWD gibi bildirimi bulunamayan olursa rakamın görünmesi de tetikler.
-   **Kontrol et:** ilk gerçek bilançolar AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc).
-   `earnings_results` tablosunda announced_at / eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi; yetersizse Claude API ile bültenden okuma.
-   Not: CRWD 1 Ara değil 23 Kas bmo açıklamış (eski not yanlıştı). Kullanıcı Claude API yerine Finnhub+Yahoo seçti.
-3. **Haftalık bağlantılı şirket taraması** (4 Ara'da yapıldı): `weekly-peers.yml` Pazartesi 08:30 TSİ, butonlar `telegram-buttons.yml`
-   ile 15 dk'da bir işlenir. Kullanıcı otomatik ekleme yerine butonla onay istedi. Finnhub peers geniş (THO→TSLA, BRZE→WULF gibi
-   gürültü); karşılıklılık filtresi işe yaramadı (ilişki hep simetrik), $2B piyasa değeri eşiği + mesajda piyasa değeri kondu.
-   Tek "takibe ekle" butonu (Geç kaldırıldı). Şirket tanıtımı Yahoo'dan İngilizce; Türkçe istenirse Claude API ile çevrilebilir.
-   Fikir: aynı buton altyapısıyla DMA uyarısında "1 hafta sustur". Tedarikçi/müşteri ilişkisi için ileride LLM.
-4. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık %
-   değişimi ısı haritası olarak (Telegram), + haftanın sektör haberleri. Haber seçimi/özeti için LLM (Claude API anahtarı) önerildi,
-   kullanıcı henüz karar vermedi; aynı anahtarla bilanço rakamları basın bülteninden anında okunabilir.
-5. Günlük özet mesajı (09:00 TSİ + ABD kapanış sonrası) — MVP 4. adım.
-6. **Paneli internete açmak** (kullanıcı 4 Ara'da onayladı, sıradaki iş): telefondan düzenleme için; Render gibi ücretsiz barındırma, DB zaten Neon.
-   Panel notu: yerelde `uvicorn app.web:app --port 8001 --reload` ile açılıyor; 8000 portunda 30 Kas 22:41'den kalma eski bir sunucu (PID 26116) olabilir, eski kodla hata verir (kullanıcı kapatacak).
-7. Tiingo saatlik limiti (50/saat): ~112 sembolde ilk geçmiş çekimi birkaç saate yayılıyor; Actions'ta portföy öncelikli sırayla sorun değil.
+## Sıradaki işler (4 Ara 2026'da bırakıldı; sonraki oturumda buradan devam)
+
+### Önce kontrol et (yeni oturumun ilk işi)
+- **Telegram buton işi zamanlanmış çalışıyor mu?** `gh run list --workflow telegram-buttons.yml`: 4 Ara'da zamanlanmış tur hiç başlamamıştı
+  (yeni workflow gecikmesi); elle çalıştırma 14 sn'de başarılı. Hâlâ zamanlanmış tur yoksa workflow'u kapatıp açmayı dene.
+- **43 sembolün fiyat geçmişi doldu mu?** (DDOG, NOW, ORCL, QQQ, SPY, TSLA, TSM…) Tiingo 50/saat; `after-close.yml` gece turlarında doldurmalı.
+- **Bilanço sonucu mesajları:** AVAV (8 Ara amc), AVAV/AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc). Mesaj geldi mi, düzenlendi mi?
+  `earnings_results` tablosunda announced_at → eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi. Yetersizse Claude API ile bültenden okuma.
+- **Pazartesi 7 Ara haftalık öneri:** bu haftanınki 4 Ara'da elle gönderildi (UEC butonla eklendi); Pazartesi işi "zaten gönderilmiş" deyip çıkmalı.
+  14 Ara Pazartesi ilk gerçek zamanlanmış gönderim.
+
+### Yapılacaklar (sırayla)
+1. **Sektör adı sözlüğü** (kullanıcı 4 Ara'da seçti, Claude API yerine): haftalık önerideki Yahoo `industry` (~145 değer, ör. "Recreational Vehicles",
+   "Software - Infrastructure") için Türkçe karşılık tablosu → mesajda Türkçe sektör adı. İngilizce kısa tanım (`short_summary`) kalabilir ya da
+   kaldırılabilir: kullanıcıya örnekle sor. Sözlükte olmayan sektör İngilizce gösterilsin. Kullanıcı: "çok bir şey olursa ben açıp bakarım".
+2. **Paneli internete açmak** (onaylandı): Render ücretsiz web servisi (GitHub reposundan otomatik deploy, `uvicorn app.web:app`).
+   Kullanıcı render.com'da GitHub ile hesap açacak. Hazırlık: `PRODUCTION=1` (https-only çerez), giriş denemesi sınırı,
+   Render ortam değişkenleri (DATABASE_URL, PANEL_PASSWORD_HASH, SESSION_SECRET, FINNHUB_API_KEY); panelin arka plan fiyat döngüsü
+   (`_quote_loop`) Render'da Finnhub limitini Actions ile paylaşır, gerekirse `DISABLE_BACKGROUND=1`. Ücretsiz planda 15 dk sonra uyku, ilk açılış 30-60 sn.
+   Yerel not: `uvicorn app.web:app --port 8001 --reload`; 8000'de eski bir sunucu (PID 26116) kalmış olabilir.
+3. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık % değişimi
+   (ısı haritası, Telegram) + haftanın sektör haberleri. Haber seçimi/özeti LLM ister; kullanıcı Claude API'ye şimdilik mesafeli
+   (bilanço rakamı ve şirket tanıtımında ücretsiz yolu seçti) → önce LLM'siz sürüm (sadece yüzdeler + Finnhub haber başlıkları) öner.
+4. Günlük özet mesajı (09:00 TSİ + ABD kapanış sonrası), MVP 4. adım.
+5. Fikirler: DMA uyarısında "1 hafta sustur" butonu (buton altyapısı hazır); Telegram'dan takipten çıkarma (kullanıcı sordu, şimdilik panel);
+   tedarikçi/müşteri ilişkisi için LLM; public repoda 60 gün commit olmazsa zamanlanmış işler durur (gerekirse canlı tutma işi).
+
+### 4 Ara 2026'da yapılanlar (özet)
+- Temiz geçmiş force push edildi; repo **public** (Actions logları maskeli: `app/jobs/__init__.py`, sembol/mesaj/hata ayrıntısı yazılmaz).
+- Veri **Neon Postgres**'te (Frankfurt), yerel `.env` de Neon'u gösteriyor; `finans.db` yerelde yedek. Panel toplu sorgularla ~1 sn.
+- Secret'lar: DATABASE_URL, TIINGO_API_KEY, FINNHUB_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, SEC_USER_AGENT
+  (SEC iletişim bilgisi sadece `.env` ve secret'ta; repoya yazma).
+- Workflow'lar: `dma.yml` (hafta içi 13-20 UTC 15 dk), `after-close.yml` (23:20, 00/01/02:20 UTC), `morning.yml` (06:00 UTC),
+  `results.yml` (bilanço sonucu; 09:30/10:30 ve 19:00/20:00 UTC tetik, pencere ABD saatiyle), `weekly-peers.yml` (Pzt 05:30 UTC),
+  `telegram-buttons.yml` (15 dk'da bir).
+- Telegram mesajlarında takip listesi 👁 yerine ayrı "Portföy / Takip listesi" başlıkları. Telegram gönderimi 3 deneme yapar.
+- Bilanço sonucu: SEC 8-K Item 2.02 (dakikada bir) ya da rakamın görünmesi tetikler; mesaj rakamlar gelince düzenlenir.
+  EPS: Finnhub/Yahoo (önce gelen), gelir: Finnhub. CRWD aslında 23 Kas bmo açıklamış (eski not yanlıştı).
+- Haftalık bağlantılı bilançolar: Finnhub peers (gürültülü: THO→TSLA gibi; karşılıklılık filtresi işe yaramadı) + $2B piyasa değeri eşiği,
+  en fazla 15 öneri, tek "takibe ekle" butonu (basılmayana işlem yok). Tanıtım: sektör + kısa açıklama (Yahoo), şirket başına en fazla 5 kez.
