@@ -54,7 +54,21 @@ Eklenecek özellikler (onaylandı):
 - Çalışma ortamı: yerel mi, sunucuda (örn. Railway) mı? Bildirimler için sürekli çalışan bir servis gerekir.
 - Örnek platformun ayrıntılı incelemesi ve adresi: `private/notes-private.md` (repoya girmez).
 
-## Sıradaki işler (4 Ara 2026'da bırakıldı; sonraki oturumda buradan devam)
+## Sıradaki işler (5 Ara 2026'da bırakıldı; sonraki oturumda buradan devam)
+
+### 5 Ara 2026: GitHub zamanlanmış işleri güvenilmez (karar bekliyor, ÖNCELİKLİ)
+- Kullanıcı Cumartesi sabahı mesaj geldiğini sordu. Sebep: Cuma gecesinin "Kapanış sonrası" turları (`after-close.yml`) GitHub
+  gecikmesiyle 07:28 ve 10:56 TSİ'de çalıştı; iki ayrı DMA mesajı gitti (ilk turda 82, ikincide 32 sembol verisi çekilemedi).
+  Hafta sonu çalışan başka iş yok; `2-6` cron'u Cuma gecesinin UTC'de Cumartesi'ye düşen devamı.
+- 4 Ara öğlen push'tan 5 Ara sabahına kadar zamanlanmış turlar: DMA 32 beklenen / 1 çalışan (o da seans sonrası),
+  Bilanço sonuçları 2 / 1 (5,5 saat geç, pencere geçtiği için boş çıktı), Telegram butonları ~55 / 2, Kapanış sonrası 4 / 2 (3-5 saat geç).
+- Çözüm önerisi (kullanıcı henüz seçmedi): işleri dış zamanlayıcı `workflow_dispatch` ile GitHub API'den tetiklesin
+  (fine-grained PAT, sadece bu repo, Actions: write). Seçenekler: **cron-job.org** (önerilen; kodsuz, ekran ekran tarif edilecek)
+  veya **Cloudflare Workers** (dakikada bir cron, takvim repoda kod olarak). Hangisi seçilirse workflow'lardaki `schedule` kaldırılacak
+  (çift çalışma/çift mesaj olmasın).
+- Ek öneri: Kapanış sonrası her tur ayrı mesaj atmasın, tüm semboller tamamlanınca tek özet mesaj (kullanıcıya önerildi, cevap bekliyor).
+- Kullanıcıya açıklandı: "4 tur" = Tiingo 50 istek/saat sınırı yüzünden ~130 sembolün kapanış fiyatı gece 4 saate bölünerek çekiliyor.
+- Kullanıcı projeye telefondan da devam etmek istiyor (bulut oturumunda `.env`/`private/` yok; gerekirse secret'lar ortam değişkeni olarak).
 
 ### Önce kontrol et (yeni oturumun ilk işi)
 - **Telegram buton işi zamanlanmış çalışıyor mu?** `gh run list --workflow telegram-buttons.yml`: 4 Ara'da zamanlanmış tur hiç başlamamıştı
