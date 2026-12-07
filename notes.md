@@ -70,6 +70,14 @@ Eklenecek özellikler (onaylandı):
 - Kullanıcıya açıklandı: "4 tur" = Tiingo 50 istek/saat sınırı yüzünden ~130 sembolün kapanış fiyatı gece 4 saate bölünerek çekiliyor.
 - Kullanıcı projeye telefondan da devam etmek istiyor (bulut oturumunda `.env`/`private/` yok; gerekirse secret'lar ortam değişkeni olarak).
 
+### 7 Ara 2026: cron-job.org seçildi, tek mesaj yapıldı
+- 7 Ara kontrolü: Sabah işleri ve Haftalık öneri ~12 saat geç çalıştı, DMA hiç çalışmadı, butonlar 6-9 saatte bir.
+- **Karar: cron-job.org** (kullanıcı onayladı). Sıra: kullanıcı fine-grained PAT (sadece finans-tool, Actions: write) +
+  cron-job.org hesabı açar → işler kurulur → çalıştığı görülünce workflow'lardaki `schedule` satırları kaldırılır.
+- Kapanış sonrası tek mesaj yapıldı (58c78b9): `check_alerts --hold-if-incomplete`; workflow girdileri
+  `final` (ara turlarda "false") ve `fundamentals` (sadece 1. turda "true").
+- Dağınıklık konuşuldu: servis sayısı değil, sessiz arıza risk. Öneri: işler çalışmazsa Telegram'a haber veren bekçi kontrolü.
+
 ### Önce kontrol et (yeni oturumun ilk işi)
 - **Telegram buton işi zamanlanmış çalışıyor mu?** `gh run list --workflow telegram-buttons.yml`: 4 Ara'da zamanlanmış tur hiç başlamamıştı
   (yeni workflow gecikmesi); elle çalıştırma 14 sn'de başarılı. Hâlâ zamanlanmış tur yoksa workflow'u kapatıp açmayı dene.
