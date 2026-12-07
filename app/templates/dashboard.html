@@ -34,8 +34,10 @@
   .views { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
   .views button { border: none; border-radius: 0; }
   .views button.on { background: var(--accent); color: #0d1117; font-weight: 600; }
-  body:not(.v-fund) .f { display: none; }
-  body.v-fund .t { display: none; }
+  /* Her hücre hangi görünümlerde göründüğünü sınıfla söyler: s = Özet, w = Geniş, f = Temel */
+  body.v-sum .tablewrap :is(th, td):not(.s), body.v-wide .tablewrap :is(th, td):not(.w),
+  body.v-fund .tablewrap :is(th, td):not(.f) { display: none; }
+  @media (max-width: 600px) { main { padding: 12px 8px 40px; } .views button { padding: 6px 10px; } }
   .mini { font-size: 11px; color: var(--muted); font-weight: 400; }
   .badge { white-space: nowrap; }
   .explain { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px;
@@ -92,53 +94,44 @@
 </div>
 
 <span class="muted" style="font-size:12px;margin-right:6px">Görünüm:</span><div class="views" role="group" aria-label="Görünüm">
-  <button type="button" data-view="sum" title="Pozisyon, ortalamalar, P/E">Özet</button><button type="button" data-view="fund" title="P/E, PEG, gelir büyümesi, 52H zirve, piyasa değeri">Temel</button>
+  <button type="button" data-view="sum" title="Fiyat, gün, K/Z, durum">Özet</button><button type="button" data-view="wide" title="Pozisyon ayrıntısı, ortalamalar, bilanço">Geniş</button><button type="button" data-view="fund" title="Değerleme, büyüme, kârlılık, borç, risk">Temel</button>
 </div>
 <span class="muted" style="font-size:12px;margin-left:8px">Temel metrikler: Finnhub{% if v.fundamentals_fetched %} ({{ v.fundamentals_fetched }} TSİ){% else %} · henüz çekilmedi: python -m app.jobs.update_fundamentals{% endif %}</span>
 
 <div class="tablewrap">
 <table class="sortable">
   <thead><tr>
-    <th class="l" data-type="text">Hisse</th>
-    <th class="l" data-type="text">Durum</th>
-    <th data-type="num">Fiyat</th>
-    <th data-type="num">Gün %</th>
-    <th class="t" data-type="num">Adet</th>
-    <th class="t" data-type="num">Ort. maliyet</th>
-    <th class="t" data-type="num">Değer</th>
-    <th class="t" data-type="num">Pay %</th>
-    <th class="t" data-type="num">K/Z %</th>
-    <th class="t" data-type="num" title="Fiyatın 50 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA50 uzaklık</th>
-    <th class="t" data-type="num" title="Fiyatın 200 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA200 uzaklık</th>
-    <th data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
-    <th data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
-    <th data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
-    <th class="f" data-type="num" title="Son çeyrek gelir büyümesi, geçen yılın aynı çeyreğine göre">Gelir büy.</th>
-    <th class="f" data-type="num" title="52 haftalık zirveden uzaklık">52H zirve</th>
-    <th class="f" data-type="num">Piy. değeri</th>
-    <th data-type="num">Bilanço</th>
+    <th class="l s w f" data-type="text">Hisse</th>
+    <th class="l s w" data-type="text">Durum</th>
+    <th class="s w f" data-type="num">Fiyat</th>
+    <th class="s w" data-type="num">Gün %</th>
+    <th class="w" data-type="num">Adet</th>
+    <th class="w" data-type="num">Ort. maliyet</th>
+    <th class="w" data-type="num">Değer</th>
+    <th class="w" data-type="num">Pay %</th>
+    <th class="s w" data-type="num">K/Z %</th>
+    <th class="w" data-type="num">K/Z $</th>
+    <th class="w" data-type="num" title="Fiyatın 50 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA50 uzaklık</th>
+    <th class="w" data-type="num" title="Fiyatın 200 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA200 uzaklık</th>
+    {% include "_fund_th.html" %}
+    <th class="w" data-type="num">Bilanço</th>
   </tr></thead>
   <tbody>
   {% for r in v.rows %}
     <tr>
-      <td data-v="{{ r.symbol }}"><span class="sym">{{ r.symbol }}</span><span class="sub">{{ r.sub }}</span></td>
-      <td class="l" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% endif %}</td>
-      <td data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
-      <td data-v="{{ r.day_pct or 0 }}" class="{{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
-      <td class="t" data-v="{{ r.shares }}">{{ '%g' % (r.shares | round(3)) }}</td>
-      <td class="t" data-v="{{ r.avg_cost }}">{{ r.avg_cost | money }}</td>
-      <td class="t" data-v="{{ r.value or 0 }}">{{ r.value | money(0) }}</td>
-      <td class="t" data-v="{{ r.weight or 0 }}">{{ r.weight | pct(False) }}</td>
-      <td data-v="{{ r.pnl_pct or 0 }}" class="t {{ 'up' if (r.pnl_pct or 0) >= 0 else 'down' }}">{{ r.pnl_pct | pct }}</td>
-      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}<div class="mini">{{ r.sma50 | money }}</div></td>
-      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}<div class="mini">{{ r.sma200 | money }}</div></td>
-      <td data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
-      <td data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
-      <td data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
-      <td class="f {{ 'up' if (r.rev_growth or 0) > 0 else ('down' if (r.rev_growth or 0) < 0) }}" data-v="{{ r.rev_growth if r.rev_growth is not none else -99999 }}">{{ r.rev_growth | pct }}</td>
-      <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
-      <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>
-      <td data-v="{{ r.earn_left if r.earn_left is not none else 9999 }}" title="{{ r.earn_hour }}" class="{{ 'soon' if r.earn_left is not none and r.earn_left <= 7 }}">{% if r.earn_day %}{{ r.earn_day.strftime('%d.%m.%Y') }} <span class="muted">· {{ r.earn_left }}g</span>{% else %}—{% endif %}</td>
+      <td class="s w f" data-v="{{ r.symbol }}"><span class="sym">{{ r.symbol }}</span><span class="sub">{{ r.sub }}</span></td>
+      <td class="l s w" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% endif %}</td>
+      <td class="s w f" data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
+      <td data-v="{{ r.day_pct or 0 }}" class="s w {{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
+      <td class="w" data-v="{{ r.shares }}">{{ '%g' % (r.shares | round(3)) }}</td>
+      <td class="w" data-v="{{ r.avg_cost }}">{{ r.avg_cost | money }}</td>
+      <td class="w" data-v="{{ r.value or 0 }}">{{ r.value | money(0) }}</td>
+      <td class="w" data-v="{{ r.weight or 0 }}">{{ r.weight | pct(False) }}</td>
+      <td data-v="{{ r.pnl_pct or 0 }}" class="s w {{ 'up' if (r.pnl_pct or 0) >= 0 else 'down' }}">{{ r.pnl_pct | pct }}</td>
+      <td data-v="{{ r.pnl or 0 }}" class="w {{ 'up' if (r.pnl or 0) >= 0 else 'down' }}">{{ '+' if (r.pnl or 0) > 0 }}{{ r.pnl | money(0) }}</td>
+      {% include "_sma_td.html" %}
+      {% include "_fund_td.html" %}
+      {% include "_earn_td.html" %}
     </tr>
   {% endfor %}
   </tbody>
@@ -149,39 +142,28 @@
 <div class="tablewrap">
 <table class="sortable">
   <thead><tr>
-    <th class="l" data-type="text">Sembol</th>
-    <th class="l" data-type="text">Durum</th>
-    <th data-type="num">Fiyat</th>
-    <th data-type="num">Gün %</th>
-    <th class="t" data-type="num" title="Fiyatın 50 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA50 uzaklık</th>
-    <th class="t" data-type="num" title="Fiyatın 200 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA200 uzaklık</th>
-    <th data-type="num" title="Fiyat / son 12 ay hisse başı kâr">P/E</th>
-    <th data-type="num" title="Fiyat / beklenen hisse başı kâr">Fwd P/E</th>
-    <th data-type="num" title="P/E / kâr büyümesi (TTM). 1'in altı büyümesine göre ucuz sayılır">PEG</th>
-    <th class="f" data-type="num" title="Son çeyrek gelir büyümesi, geçen yılın aynı çeyreğine göre">Gelir büy.</th>
-    <th class="f" data-type="num" title="52 haftalık zirveden uzaklık">52H zirve</th>
-    <th class="f" data-type="num">Piy. değeri</th>
-    <th data-type="num">Bilanço</th>
+    <th class="l s w f" data-type="text">Sembol</th>
+    <th class="l s w" data-type="text">Durum</th>
+    <th class="s w f" data-type="num">Fiyat</th>
+    <th class="s w" data-type="num">Gün %</th>
+    <th class="w" data-type="num" title="Fiyatın 50 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA50 uzaklık</th>
+    <th class="w" data-type="num" title="Fiyatın 200 günlük ortalamaya uzaklığı; altında ortalamanın kendisi">SMA200 uzaklık</th>
+    {% include "_fund_th.html" %}
+    <th class="w" data-type="num">Bilanço</th>
   </tr></thead>
   <tbody>
   {% for r in v.watch_rows %}
     <tr>
-      <td data-v="{{ r.symbol }}"><span class="sym">{{ r.symbol }}</span></td>
-      <td class="l" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% elif r.price is none %}<span class="muted">veri bekleniyor</span>{% endif %}</td>
-      <td data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
-      <td data-v="{{ r.day_pct or 0 }}" class="{{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
-      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="t {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}<div class="mini">{{ r.sma50 | money }}</div></td>
-      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="t {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}<div class="mini">{{ r.sma200 | money }}</div></td>
-      <td data-v="{{ r.pe if r.pe is not none else 99999 }}">{{ r.pe | num }}</td>
-      <td data-v="{{ r.fpe if r.fpe is not none else 99999 }}">{{ r.fpe | num }}</td>
-      <td data-v="{{ r.peg if r.peg is not none else 99999 }}">{{ r.peg | num(2) }}</td>
-      <td class="f {{ 'up' if (r.rev_growth or 0) > 0 else ('down' if (r.rev_growth or 0) < 0) }}" data-v="{{ r.rev_growth if r.rev_growth is not none else -99999 }}">{{ r.rev_growth | pct }}</td>
-      <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
-      <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>
-      <td data-v="{{ r.earn_left if r.earn_left is not none else 9999 }}" title="{{ r.earn_hour }}" class="{{ 'soon' if r.earn_left is not none and r.earn_left <= 7 }}">{% if r.earn_day %}{{ r.earn_day.strftime('%d.%m.%Y') }} <span class="muted">· {{ r.earn_left }}g</span>{% else %}—{% endif %}</td>
+      <td class="s w f" data-v="{{ r.symbol }}"><span class="sym">{{ r.symbol }}</span></td>
+      <td class="l s w" data-v="{{ loop.index0 }}">{% if r.status %}<span class="badge b-{{ r.status }}" title="{{ r.status_detail }}">{{ r.status_text }}</span>{% elif r.price is none %}<span class="muted">veri bekleniyor</span>{% endif %}</td>
+      <td class="s w f" data-v="{{ r.price or 0 }}">{{ r.price | money }}</td>
+      <td data-v="{{ r.day_pct or 0 }}" class="s w {{ 'up' if (r.day_pct or 0) >= 0 else 'down' }}">{{ r.day_pct | pct }}</td>
+      {% include "_sma_td.html" %}
+      {% include "_fund_td.html" %}
+      {% include "_earn_td.html" %}
     </tr>
   {% else %}
-    <tr><td colspan="9" class="l muted">Takip listesi boş. <a href="/manage">Düzenle</a> sayfasından ekleyebilirsin.</td></tr>
+    <tr><td colspan="30" class="l muted s w f">Takip listesi boş. <a href="/manage">Düzenle</a> sayfasından ekleyebilirsin.</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -205,8 +187,10 @@
 </details>
 
 <script>
-  const setView = v => {
-    document.body.classList.toggle("v-fund", v === "fund");
+  const setView = (v) => {
+    if (!["sum", "wide", "fund"].includes(v)) v = "sum";
+    document.body.classList.remove("v-sum", "v-wide", "v-fund");
+    document.body.classList.add("v-" + v);
     document.querySelectorAll(".views button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
     localStorage.setItem("view", v);
   };

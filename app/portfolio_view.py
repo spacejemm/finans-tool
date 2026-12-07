@@ -60,6 +60,13 @@ class Row:
     rev_growth: float | None = None
     from_high: float | None = None   # 52 hafta zirvesinden uzaklık % (<= 0)
     mcap: float | None = None        # $ milyon
+    ps: float | None = None
+    eps_growth: float | None = None
+    gross_margin: float | None = None
+    net_margin: float | None = None
+    debt_equity: float | None = None
+    beta: float | None = None
+    ytd_return: float | None = None
 
 
 @dataclass
@@ -83,6 +90,8 @@ def _fill(ser, r: Row, earnings: dict, funds: dict, today, close_days: list, liv
     f = funds.get(r.symbol)
     if f:
         r.pe, r.fpe, r.peg, r.rev_growth, r.mcap = f.pe, f.forward_pe, f.peg, f.rev_growth, f.market_cap
+        for k in ("ps", "eps_growth", "gross_margin", "net_margin", "debt_equity", "beta", "ytd_return"):
+            setattr(r, k, getattr(f, k))
     e = earnings.get(r.symbol)
     if e and e.day and e.day >= today:
         r.earn_day, r.earn_left, r.earn_hour = e.day, (e.day - today).days, HOUR_TEXT.get(e.hour, e.hour)

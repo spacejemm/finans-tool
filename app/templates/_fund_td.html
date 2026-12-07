@@ -1,0 +1,11 @@
+{%- macro n(v, d=1, missing=99999) %}<td class="f" data-v="{{ v if v is not none else missing }}">{{ v | num(d) }}</td>{% endmacro -%}
+{%- macro p(v) %}<td class="f {{ 'up' if (v or 0) > 0 else ('down' if (v or 0) < 0) }}" data-v="{{ v if v is not none else -99999 }}">{{ v | pct }}</td>{% endmacro -%}
+      {{ n(r.pe) }}{{ n(r.fpe) }}{{ n(r.peg, 2) }}{{ n(r.ps) }}
+      {{ p(r.rev_growth) }}{{ p(r.eps_growth) }}
+      <td class="f" data-v="{{ r.gross_margin if r.gross_margin is not none else -99999 }}">{{ r.gross_margin | pct(False) }}</td>
+      {{ p(r.net_margin) }}
+      <td class="f {{ 'near' if (r.debt_equity or 0) > 1 }}" data-v="{{ r.debt_equity if r.debt_equity is not none else 99999 }}">{{ r.debt_equity | num(2) }}</td>
+      {{ n(r.beta, 2) }}
+      <td class="f" data-v="{{ r.from_high if r.from_high is not none else -99999 }}">{{ r.from_high | pct }}</td>
+      {{ p(r.ytd_return) }}
+      <td class="f" data-v="{{ r.mcap or 0 }}">{{ r.mcap | mcap }}</td>

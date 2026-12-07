@@ -1,0 +1,1 @@
+      <td data-v="{{ r.earn_left if r.earn_left is not none else 9999 }}" title="{{ r.earn_hour }}" class="w {{ 'soon' if r.earn_left is not none and r.earn_left <= 7 }}">{% if r.earn_day %}{{ r.earn_day.strftime('%d.%m.%Y') }} <span class="muted">· {{ r.earn_left }}g</span>{% else %}—{% endif %}</td>

@@ -1,0 +1,2 @@
+      <td data-v="{{ r.d50 if r.d50 is not none else 999 }}" class="w {{ 'near' if r.d50 is not none and r.d50|abs <= 5 }}">{{ r.d50 | pct }}<div class="mini">{{ r.sma50 | money }}</div></td>
+      <td data-v="{{ r.d200 if r.d200 is not none else 999 }}" class="w {{ 'near' if r.d200 is not none and r.d200|abs <= 5 }}">{{ r.d200 | pct }}<div class="mini">{{ r.sma200 | money }}</div></td>

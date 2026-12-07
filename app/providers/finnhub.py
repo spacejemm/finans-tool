@@ -55,7 +55,10 @@ def metrics(client: httpx.Client, symbol: str) -> dict:
     m = _get(client, "/stock/metric", {"symbol": symbol, "metric": "all"}).get("metric") or {}
     return {"pe": m.get("peTTM"), "forward_pe": m.get("forwardPE"), "peg": m.get("pegTTM"),
             "rev_growth": m.get("revenueGrowthQuarterlyYoy"), "high52": m.get("52WeekHigh"),
-            "market_cap": m.get("marketCapitalization")}
+            "market_cap": m.get("marketCapitalization"), "ps": m.get("psTTM"),
+            "eps_growth": m.get("epsGrowthTTMYoy"), "gross_margin": m.get("grossMarginTTM"),
+            "net_margin": m.get("netProfitMarginTTM"), "debt_equity": m.get("totalDebt/totalEquityQuarterly"),
+            "beta": m.get("beta"), "ytd_return": m.get("yearToDatePriceReturnDaily")}
 
 
 def earnings_actual(client: httpx.Client, symbol: str, day: date) -> dict | None:

@@ -1,7 +1,7 @@
 import os
 from datetime import date, datetime
 from dotenv import load_dotenv
-from sqlalchemy import Date, DateTime, Float, String, Text, UniqueConstraint, create_engine
+from sqlalchemy import Date, DateTime, Float, String, Text, UniqueConstraint, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 load_dotenv()
@@ -103,6 +103,13 @@ class Fundamental(Base):
     rev_growth: Mapped[float | None] = mapped_column(Float, nullable=True)  # son çeyrek gelir büyümesi, yıllık %, YoY
     high52: Mapped[float | None] = mapped_column(Float, nullable=True)
     market_cap: Mapped[float | None] = mapped_column(Float, nullable=True)  # $ milyon
+    ps: Mapped[float | None] = mapped_column(Float, nullable=True)          # Fiyat/Satış (TTM)
+    eps_growth: Mapped[float | None] = mapped_column(Float, nullable=True)  # EPS büyümesi %, TTM YoY
+    gross_margin: Mapped[float | None] = mapped_column(Float, nullable=True)  # brüt marj %, TTM
+    net_margin: Mapped[float | None] = mapped_column(Float, nullable=True)    # net kâr marjı %, TTM
+    debt_equity: Mapped[float | None] = mapped_column(Float, nullable=True)   # toplam borç / özsermaye (çeyrek)
+    beta: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ytd_return: Mapped[float | None] = mapped_column(Float, nullable=True)    # yıl başından getiri %
     fetched_at: Mapped[datetime] = mapped_column(DateTime)  # UTC
 
 
@@ -192,3 +199,16 @@ class BotState(Base):
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """create_all var olan tabloya sütun eklemez: modelde olup DB'de olmayan (nullable) sütunları ekler."""
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name not in have and col.nullable:
+                    conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} '
+                                      f'{col.type.compile(engine.dialect)}'))
