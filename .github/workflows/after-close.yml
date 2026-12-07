@@ -4,10 +4,8 @@
 # Ara turlar (final=false) eksik varsa mesaj atmaz; uyarılar tamamlanınca ya da son turda tek mesajla gider.
 # Dış zamanlayıcı (cron-job.org) inputs ile tetikler: 1. tur fundamentals=true, 4. tur final=true.
 name: Kapanış sonrası
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
 on:
-  schedule:
-    - cron: "20 23 * * 1-5"     # 02:20 TSİ
-    - cron: "20 0,1,2 * * 2-6"  # aynı gecenin devamı (UTC'de ertesi gün)
   workflow_dispatch:
     inputs:
       final:
@@ -33,7 +31,7 @@ jobs:
         with: { python-version: "3.14", cache: pip }
       - run: pip install -r requirements.txt
       - name: Temel metrikler (gecenin ilk turunda)
-        if: github.event.schedule == '20 23 * * 1-5' || github.event.inputs.fundamentals == 'true'
+        if: github.event.inputs.fundamentals == 'true'
         run: python -m app.jobs.update_fundamentals
       - name: Kapanışlar + DMA uyarıları
         run: python -m app.jobs.check_alerts ${{ github.event.inputs.final == 'false' && '--hold-if-incomplete' || '' }}

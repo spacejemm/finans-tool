@@ -2,9 +2,8 @@
 # Saatler UTC. ABD seansı kışın 14:30-21:00, yazın 13:30-20:00 UTC; ikisini de kapsar.
 # Seans dışındaki turlarda iş canlı fiyat çekmez, sadece kapanışlarla değerlendirir (uyarı tekrarı engellenir).
 name: DMA kontrolü
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
 on:
-  schedule:
-    - cron: "*/15 13-20 * * 1-5"
   workflow_dispatch:
 concurrency: { group: db-jobs, cancel-in-progress: false }
 jobs:

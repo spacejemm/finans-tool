@@ -1,8 +1,7 @@
 # Sabah: bilanço takvimi + yaklaşan bilanço uyarıları (14/7/5/3/1 gün kala), haberler.
 name: Sabah işleri
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
 on:
-  schedule:
-    - cron: "0 6 * * 1-5"  # 09:00 TSİ
   workflow_dispatch:
 concurrency: { group: db-jobs, cancel-in-progress: false }
 env:

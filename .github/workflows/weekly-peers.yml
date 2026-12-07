@@ -1,8 +1,7 @@
 # Pazartesi sabahı: bu hafta bilanço açıklayan, hisselerinin rakibi olan şirketleri butonlu mesajla önerir.
 name: Haftalık bağlantılı bilançolar
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
 on:
-  schedule:
-    - cron: "30 5 * * 1"  # Pazartesi 08:30 TSİ
   workflow_dispatch:
 concurrency: { group: db-jobs, cancel-in-progress: false }
 jobs:

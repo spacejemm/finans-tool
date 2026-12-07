@@ -1,9 +1,8 @@
 # 15 dakikada bir Telegram buton tıklamalarını işler (ör. "takibe ekle"). Telegram tıklamaları 24 saat saklar.
 # Sadece gereken paketler kurulur ki her tur kısa sürsün.
 name: Telegram butonları
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
 concurrency: { group: telegram-poll, cancel-in-progress: false }
 jobs:
