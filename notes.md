@@ -54,7 +54,7 @@ Eklenecek özellikler (onaylandı):
 - Çalışma ortamı: yerel mi, sunucuda (örn. Railway) mı? Bildirimler için sürekli çalışan bir servis gerekir.
 - Örnek platformun ayrıntılı incelemesi ve adresi: `private/notes-private.md` (repoya girmez).
 
-## Sıradaki işler (5 Ara 2026'da bırakıldı; sonraki oturumda buradan devam)
+## Sıradaki işler (8 Ara 2026'da bırakıldı; sonraki oturumda buradan devam)
 
 ### 5 Ara 2026: GitHub zamanlanmış işleri güvenilmez (karar bekliyor, ÖNCELİKLİ)
 - Kullanıcı Cumartesi sabahı mesaj geldiğini sordu. Sebep: Cuma gecesinin "Kapanış sonrası" turları (`after-close.yml`) GitHub
@@ -84,23 +84,25 @@ Eklenecek özellikler (onaylandı):
 - Dağınıklık konuşuldu: servis sayısı değil, sessiz arıza risk. Öneri: işler çalışmazsa Telegram'a haber veren bekçi kontrolü.
 
 ### Önce kontrol et (yeni oturumun ilk işi)
-- **Telegram buton işi zamanlanmış çalışıyor mu?** `gh run list --workflow telegram-buttons.yml`: 4 Ara'da zamanlanmış tur hiç başlamamıştı
-  (yeni workflow gecikmesi); elle çalıştırma 14 sn'de başarılı. Hâlâ zamanlanmış tur yoksa workflow'u kapatıp açmayı dene.
-- **43 sembolün fiyat geçmişi doldu mu?** (DDOG, NOW, ORCL, QQQ, SPY, TSLA, TSM…) Tiingo 50/saat; `after-close.yml` gece turlarında doldurmalı.
+- **cron-job.org gece turları:** 8 Ara gecesi Kapanış sonrası 4 tur `workflow_dispatch` ile çalıştı mı, girdiler (final/fundamentals)
+  kabul edildi mi, DMA mesajı tek mesaj olarak geldi mi? `gh run list --event workflow_dispatch`. Hata olursa cron-job.org e-posta atar.
+  Gün içinde DMA turları 15 dk'da bir düzenli mi? (Kurulum: `scripts/setup_cronjobs.py`, anahtarlar `.env`: CRONJOB_API_KEY, GH_DISPATCH_TOKEN.)
+- **Gece seansı verisi:** ücretsiz Finnhub quote 23/5 gece seansında (21:00-04:00 ET = 04:00-11:00 TSİ) fiyat veriyor mu? Sonuca göre sabah
+  mesajına "gece hareketleri" eklenir.
+- **Render paneli:** https://finans-tool.onrender.com — son push'lar (Özet/Geniş/Temel, Özet dar tablo 7f9f870) yayına girdi mi;
+  kullanıcı Özet görünümünü beğenmezse Durum sütununu sona almak alternatif.
 - **Bilanço sonucu mesajları:** AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc). Mesaj geldi mi, düzenlendi mi?
   `earnings_results` tablosunda announced_at → eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi. Yetersizse Claude API ile bültenden okuma.
-- **Pazartesi 7 Ara haftalık öneri:** bu haftanınki 4 Ara'da elle gönderildi (UEC butonla eklendi); Pazartesi işi "zaten gönderilmiş" deyip çıkmalı.
-  14 Ara Pazartesi ilk gerçek zamanlanmış gönderim.
+- **43 sembolün fiyat geçmişi doldu mu?** (DDOG, NOW, ORCL, QQQ, SPY, TSLA, TSM…) Tiingo 50/saat; gece turlarında dolmalı.
+- 14 Ara Pazartesi: haftalık önerinin cron-job.org ile ilk gerçek gönderimi.
 
 ### Yapılacaklar (sırayla)
 1. **Sektör adı sözlüğü** (kullanıcı 4 Ara'da seçti, Claude API yerine): haftalık önerideki Yahoo `industry` (~145 değer, ör. "Recreational Vehicles",
    "Software - Infrastructure") için Türkçe karşılık tablosu → mesajda Türkçe sektör adı. İngilizce kısa tanım (`short_summary`) kalabilir ya da
    kaldırılabilir: kullanıcıya örnekle sor. Sözlükte olmayan sektör İngilizce gösterilsin. Kullanıcı: "çok bir şey olursa ben açıp bakarım".
-2. **Paneli internete açmak** (onaylandı): Render ücretsiz web servisi (GitHub reposundan otomatik deploy, `uvicorn app.web:app`).
-   Kullanıcı render.com'da GitHub ile hesap açacak. Hazırlık: `PRODUCTION=1` (https-only çerez), giriş denemesi sınırı,
-   Render ortam değişkenleri (DATABASE_URL, PANEL_PASSWORD_HASH, SESSION_SECRET, FINNHUB_API_KEY); panelin arka plan fiyat döngüsü
-   (`_quote_loop`) Render'da Finnhub limitini Actions ile paylaşır, gerekirse `DISABLE_BACKGROUND=1`. Ücretsiz planda 15 dk sonra uyku, ilk açılış 30-60 sn.
-   Yerel not: `uvicorn app.web:app --port 8001 --reload`; 8000'de eski bir sunucu (PID 26116) kalmış olabilir.
+2. ~~Paneli internete açmak~~ YAPILDI (7 Ara): Render ücretsiz, https://finans-tool.onrender.com, Frankfurt, push'ta otomatik deploy.
+   Start: `uvicorn app.web:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`. Ücretsiz planda 15 dk sonra uyku.
+   Gerekirse: bekçi kontrolü (iş çalışmazsa Telegram'a haber), kendi alan adı (~10 $/yıl).
 3. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık % değişimi
    (ısı haritası, Telegram) + haftanın sektör haberleri. Haber seçimi/özeti LLM ister; kullanıcı Claude API'ye şimdilik mesafeli
    (bilanço rakamı ve şirket tanıtımında ücretsiz yolu seçti) → önce LLM'siz sürüm (sadece yüzdeler + Finnhub haber başlıkları) öner.
