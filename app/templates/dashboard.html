@@ -37,6 +37,10 @@
   /* Her hücre hangi görünümlerde göründüğünü sınıfla söyler: s = Özet, w = Geniş, f = Temel */
   body.v-sum .tablewrap :is(th, td):not(.s), body.v-wide .tablewrap :is(th, td):not(.w),
   body.v-fund .tablewrap :is(th, td):not(.f) { display: none; }
+  /* Özet az sütunlu: tablo ekranı kaplamasın, içeriği kadar olsun */
+  body.v-sum .tablewrap { width: fit-content; max-width: 100%; }
+  body.v-sum table { width: auto; }
+  body.v-sum th, body.v-sum td { padding-left: 14px; padding-right: 14px; }
   @media (max-width: 600px) { main { padding: 12px 8px 40px; } .views button { padding: 6px 10px; } }
   .mini { font-size: 11px; color: var(--muted); font-weight: 400; }
   .badge { white-space: nowrap; }
