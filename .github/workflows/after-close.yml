@@ -1,12 +1,21 @@
 # Kapanış sonrası: günlük kapanışlar (Tiingo), temel metrikler, kapanışa göre DMA uyarıları.
 # Tiingo ücretsiz katman saatte 50 istek: ~130 sembol 23:20-02:20 UTC arası 4 tura yayılır
 # (iş sadece eksik olanları çeker; güncel olanlar istek harcamaz).
+# Ara turlar (final=false) eksik varsa mesaj atmaz; uyarılar tamamlanınca ya da son turda tek mesajla gider.
+# Dış zamanlayıcı (cron-job.org) inputs ile tetikler: 1. tur fundamentals=true, 4. tur final=true.
 name: Kapanış sonrası
 on:
   schedule:
     - cron: "20 23 * * 1-5"     # 02:20 TSİ
     - cron: "20 0,1,2 * * 2-6"  # aynı gecenin devamı (UTC'de ertesi gün)
   workflow_dispatch:
+    inputs:
+      final:
+        description: "Son tur: eksik hisse olsa da uyarıları gönder"
+        default: "true"
+      fundamentals:
+        description: "Temel metrikleri de güncelle (gecenin ilk turu)"
+        default: "true"
 concurrency: { group: db-jobs, cancel-in-progress: false }
 env:
   DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -24,7 +33,7 @@ jobs:
         with: { python-version: "3.14", cache: pip }
       - run: pip install -r requirements.txt
       - name: Temel metrikler (gecenin ilk turunda)
-        if: github.event.schedule == '20 23 * * 1-5' || github.event_name == 'workflow_dispatch'
+        if: github.event.schedule == '20 23 * * 1-5' || github.event.inputs.fundamentals == 'true'
         run: python -m app.jobs.update_fundamentals
       - name: Kapanışlar + DMA uyarıları
-        run: python -m app.jobs.check_alerts
+        run: python -m app.jobs.check_alerts ${{ github.event.inputs.final == 'false' && '--hold-if-incomplete' || '' }}

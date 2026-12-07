@@ -3,6 +3,9 @@ gerekenleri tek Telegram mesajında gönderir.
 
 Kullanım:  python -m app.jobs.check_alerts            (gönderir)
            python -m app.jobs.check_alerts --dry-run  (sadece yazdırır, durumu değiştirmez)
+           python -m app.jobs.check_alerts --hold-if-incomplete
+               (kapanış sonrası ara turlar: verisi çekilemeyen hisse varsa sadece fiyatları kaydeder, uyarıyı
+                değerlendirmez; son tur hepsini tek mesajda gönderir)
 """
 import sys
 
@@ -43,13 +46,16 @@ def format_message(sigs, live_time: str | None, watch: frozenset[str] = frozense
     return "\n".join(lines)
 
 
-def run(dry_run: bool = False) -> None:
+def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
     init_db()
     symbols = tracked_symbols()
     watch = frozenset(load_watchlist())
     failed = update_prices(symbols)
     if is_regular_session():
         failed += refresh_quotes(symbols)
+    if hold_if_incomplete and failed:
+        print(f"Bekletildi: {syms(failed)} eksik; uyarılar son turda tek mesajla gönderilecek.")
+        return
     to_send, live_times = [], []
     with SessionLocal() as s:
         all_series = load_all_series(s, symbols)
@@ -86,4 +92,4 @@ def run(dry_run: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    run(dry_run="--dry-run" in sys.argv)
+    run(dry_run="--dry-run" in sys.argv, hold_if_incomplete="--hold-if-incomplete" in sys.argv)
