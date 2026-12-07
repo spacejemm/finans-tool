@@ -76,6 +76,11 @@ Eklenecek özellikler (onaylandı):
   cron-job.org hesabı açar → işler kurulur → çalıştığı görülünce workflow'lardaki `schedule` satırları kaldırılır.
 - Kapanış sonrası tek mesaj yapıldı (58c78b9): `check_alerts --hold-if-incomplete`; workflow girdileri
   `final` (ara turlarda "false") ve `fundamentals` (sadece 1. turda "true").
+- cron-job.org 9 iş kuruldu (`scripts/setup_cronjobs.py`), workflow `schedule`'ları kaldırıldı, push edildi; 23:30 TSİ ilk tetik başarılı.
+- Panel: Özet (5 sütun) / Geniş (pozisyon+teknik) / Temel (değerleme, büyüme, marj, borç, beta, yıl başı) görünümleri (add64e3).
+  Neon `fundamentals` tablosuna 7 sütun eklendi (init_db eksik sütunları ekliyor). Render web servisi kuruldu, adres kontrol edilecek.
+- 23/5 işlem 6 Ara'da başladı. Karar önerisi: DMA normal seans kapanışıyla kalsın; sabah mesajına gece seansı hareketleri
+  (±%3, bilanço tepkisi). Önce ücretsiz Finnhub'ın gece fiyatı verip vermediğini test et (8 Ara sabahı).
 - Dağınıklık konuşuldu: servis sayısı değil, sessiz arıza risk. Öneri: işler çalışmazsa Telegram'a haber veren bekçi kontrolü.
 
 ### Önce kontrol et (yeni oturumun ilk işi)
