@@ -1,5 +1,5 @@
 from datetime import date
-from app.alerts import Signal, State, decide
+from app.alerts import Signal, State, decide, instant_in_session
 
 D1, D2 = date(2026, 11, 27), date(2026, 11, 30)
 
@@ -47,3 +47,11 @@ def test_sections_groups_portfolio_then_watch():
     assert out == ["<b>Portföy</b>", "NVDA", "AMD", "", "<b>Takip listesi</b>", "LLY"]
     assert sections(["NVDA"], lambda s: s, lambda s: [s], frozenset()) == ["<b>Portföy</b>", "NVDA"]
     assert sections([], lambda s: s, lambda s: [s], frozenset()) == []
+
+
+def test_session_only_clear_crosses():
+    assert instant_in_session(sig("cross_up", dist=1.4))
+    assert instant_in_session(sig("cross_down", dist=-1.0))
+    assert not instant_in_session(sig("cross_up", dist=0.4))   # kıl payı: kapanışa kalır
+    assert not instant_in_session(sig("critical", dist=0.5))   # yakınlık: kapanışa kalır
+    assert not instant_in_session(None)

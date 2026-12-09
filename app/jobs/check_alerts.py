@@ -12,7 +12,7 @@ import sys
 from sqlalchemy import select
 
 from app.jobs import body, syms
-from app.alerts import State, decide, signals_for, WINDOWS
+from app.alerts import State, decide, instant_in_session, signals_for, WINDOWS
 from app.db import AlertState, SessionLocal, init_db
 from app.dma import distance_pct, sma
 from app.jobs.update_prices import update as update_prices
@@ -51,7 +51,8 @@ def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
     symbols = tracked_symbols()
     watch = frozenset(load_watchlist())
     failed = update_prices(symbols)
-    if is_regular_session():
+    in_session = is_regular_session()
+    if in_session:
         failed += refresh_quotes(symbols)
     if hold_if_incomplete and failed:
         print(f"Bekletildi: {syms(failed)} eksik; uyarılar son turda tek mesajla gönderilecek.")
@@ -70,10 +71,13 @@ def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
                 if avg is None:
                     continue
                 row = states.get((sym, w)) or AlertState(symbol=sym, window=w, armed=True)
-                send, new = decide(State(row.armed, row.last_cross_day), sigs.get(w), distance_pct(ser.price, avg))
+                sig = sigs.get(w)
+                if in_session and not instant_in_session(sig):
+                    sig = None  # kapanış sonrası mesaja kalır
+                send, new = decide(State(row.armed, row.last_cross_day), sig, distance_pct(ser.price, avg))
                 if send:
-                    to_send.append(sigs[w])
-                    if ser.live:
+                    to_send.append(sig)
+                    if in_session and ser.live:
                         live_times.append(ser.live_ts)
                 if not dry_run:
                     row.armed, row.last_cross_day = new.armed, new.last_cross_day

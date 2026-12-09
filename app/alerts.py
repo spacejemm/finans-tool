@@ -7,6 +7,7 @@ from app.dma import classify, distance_pct, sma
 WINDOWS = (50, 200)
 REARM_PCT = 7.0  # fiyat ortalamadan bu kadar uzaklaşınca 'kritik' uyarısı yeniden kurulur
 INSTANT = {"critical", "cross_up", "cross_down"}
+LIVE_CROSS_MIN_PCT = 1.0  # seans içinde kesişme ancak fiyat ortalamayı bu kadar geçmişse anında gider
 
 
 @dataclass
@@ -40,6 +41,13 @@ def signals_for(symbol: str, days: list[date], closes: list[float]) -> list[Sign
         if kind:
             out.append(Signal(symbol, w, kind, price, avg, distance_pct(price, avg), days[-1]))
     return out
+
+
+def instant_in_session(sig: Signal | None) -> bool:
+    """Seans içinde anında gönderilebilir mi? Sadece net kesişmeler (|uzaklık| >= LIVE_CROSS_MIN_PCT).
+    'Kritik' ve kıl payı kesişmeler gün içinde gidip gelir; kapanış sonrası tek mesaja bırakılır
+    (durum değiştirilmez, kapanışta hâlâ geçerliyse orada gönderilir)."""
+    return bool(sig and sig.kind in ("cross_up", "cross_down") and abs(sig.distance) >= LIVE_CROSS_MIN_PCT)
 
 
 def decide(state: State, sig: Signal | None, distance: float | None) -> tuple[bool, State]:
