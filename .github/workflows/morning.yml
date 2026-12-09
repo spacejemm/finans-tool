@@ -1,4 +1,4 @@
-# Sabah: bilanço takvimi + yaklaşan bilanço uyarıları (14/7/5/3/1 gün kala), haberler.
+# Sabah: bilanço takvimi + yaklaşan bilanço uyarıları (14/7/5/3/1 gün kala), haberler + sabah haber özeti, bekçi.
 name: Sabah işleri
 # Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
 on:
@@ -20,6 +20,9 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m app.jobs.check_earnings
       - run: python -m app.jobs.update_news
+      - run: python -m app.jobs.update_macro_news
+      - name: Sabah haberleri (Telegram)
+        run: python -m app.jobs.morning_news
       - name: Bekçi (işler çalışmış mı)
         if: ${{ always() }}
         run: python -m app.jobs.watchdog

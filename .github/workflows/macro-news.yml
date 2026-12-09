@@ -1,0 +1,31 @@
+# 4 saatte bir hisseden bağımsız haberleri saklar: Finnhub genel akış (sadece son ~100 haber verir) + Fed RSS.
+name: Makro haberler
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
+on:
+  workflow_dispatch:
+concurrency: { group: macro-news, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: pip install httpx sqlalchemy "psycopg[binary]" python-dotenv tzdata
+      - run: python -m app.jobs.update_macro_news
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      - name: Hata bildirimi (Telegram)
+        if: ${{ failure() || cancelled() }}
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # Bağımlılık yok (curl): kurulum adımı bozulsa da çalışır.
+        run: >-
+          curl -sS -o /dev/null --retry 3 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage"
+          --data-urlencode "chat_id=${TG_CHAT}"
+          --data-urlencode "disable_notification=$([ "$(TZ=Europe/Istanbul date +%-H)" -lt 8 ] && echo true || echo false)"
+          --data-urlencode "text=⚠️ finanstool · '${GITHUB_WORKFLOW}' işi hata verdi. Ayrıntı: ${RUN_URL}"

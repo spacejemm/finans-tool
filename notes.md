@@ -100,7 +100,11 @@ Eklenecek özellikler (onaylandı):
   36 saatte haber, 30 saatte bilanço takvimi; sorun yoksa susar. Tatil ertesi yanlış alarm verebilir. 15 dk'lık işler (DMA, butonlar)
   kalıcı bozulursa her turda mesaj atar (bilerek: gerçek arıza). Hata adımı gerçek bir hatayla henüz denenmedi.
 - (4) YAPILDI: `send_message(..., loud=)`, varsayılan sessiz; 00-08 TSİ her şey sessiz. Sesli: seans içi portföy kesişmesi,
-  portföy bilanço sonucu, portföyde yarın bilanço / tarih değişikliği, bekçi, hata adımı. Sırada: haberler (a, b, c).
+  portföy bilanço sonucu, portföyde yarın bilanço / tarih değişikliği, bekçi, hata adımı.
+- Haberler (a, b, c) YAPILDI: `app/news_digest.py` (seçim kuralları: kişiler/konular/makro desenleri, tıklama tuzağı, tekrar birleştirme),
+  `app/jobs/morning_news.py` (sabah 09:00 TSİ, sessiz; Pazartesi 72 saat; sınırlar: portföy 2/hisse 15 toplam, takip 1/10,
+  gündem 2/kişi 15, makro 12; 3800 karakterde bölünür). `app/jobs/update_macro_news.py` + `macro-news.yml`: Finnhub genel + Fed RSS,
+  sembol `@MACRO`/`@FED`, 4 saatte bir (cron-job.org) ve sabah işinde. Ayar gerekirse: kullanıcı geri bildirimiyle desenler.
 - Haberler: toplanıyor ama hiçbir yerde gösterilmiyor (günlük özet yapılmadı). 90 günden eskiler silinir (08d0b44), uyarı kaydı 180 gün.
   Kullanıcı sordu "neden kaydediyoruz, haber bildirimi yok". Sıra: bekçi → **haberler**:
   (a) sabah mesajına portföy/takip listesinin son 24 saatteki "önemli" haberleri (başlık + link, en fazla 10);

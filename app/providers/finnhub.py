@@ -90,3 +90,14 @@ def earnings_calendar(client: httpx.Client, start: date, end: date) -> list[dict
     j = _get(client, "/calendar/earnings", {"from": start.isoformat(), "to": end.isoformat()})
     return [{"symbol": x["symbol"], "day": date.fromisoformat(x["date"]), "hour": x.get("hour") or ""}
             for x in j.get("earningsCalendar") or [] if x.get("symbol") and x.get("date")]
+
+
+def general_news(client: httpx.Client, category: str = "general") -> list[dict]:
+    """Hisseden bağımsız piyasa haberleri (ağırlıkla Reuters/CNBC). Finnhub sadece son ~100 haberi verir;
+    kaçırmamak için birkaç saatte bir çekilip saklanır."""
+    raw = _get(client, "/news", {"category": category})
+    return [{
+        "ext_id": str(x["id"]), "headline": x["headline"], "summary": x.get("summary", "") or "",
+        "source": x.get("source", ""), "url": x["url"], "related": x.get("related", "") or "",
+        "published_at": datetime.fromtimestamp(x["datetime"], tz=timezone.utc).replace(tzinfo=None),
+    } for x in raw if x.get("headline") and x.get("url")]
