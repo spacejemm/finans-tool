@@ -16,7 +16,7 @@ PEOPLE = [
     ("Jerome Powell", r"\bpowell\b", False),
     ("Dario Amodei", r"\bamodei\b", False),
     ("Anthropic", r"\banthropic\b", False),
-    ("Jensen Huang", r"\bjensen\b|\bhuang\b", False),
+    ("Jensen Huang", r"\bjensen\b|nvidia ceo|(?<!alice )\bhuang\b.*\bnvidia\b|\bnvidia\b.*(?<!alice )\bhuang\b", False),
     ("Elon Musk", r"\bmusk\b", True),
     ("Sam Altman", r"\baltman\b", False),
     ("OpenAI", r"\bopenai\b", False),
@@ -37,7 +37,8 @@ MACRO = re.compile(
     r"retail sales|housing starts|\bism\b|\bpmi\b|debt ceiling|government shutdown|deficit", re.I)
 CLICKBAIT = re.compile(NOISE.pattern + r"|\bthe stock is (down|up)\b|here's (what|why|my|how)\b|how to play|"
                        r"(could|will) (this|these) stocks?|\bpodcast\b|is (it|\w+) (still )?(a buy|too (low|high|late))|"
-                       r"stock market today|market (forecast|size|report)|profiling|honest take|\?\s*$", re.I)
+                       r"stock market today|market (forecast|size|report)|profiling|honest take|\?\s*$|"
+                       r"\band more\b|stocks that|week in review|quick spark|\(\w{3} \d+\s*-\s*\w{3} \d+\)", re.I)
 # Makroda ABD'yi ilgilendirenler öne
 US = re.compile(r"\bfed\b|federal reserve|fomc|powell|warsh|trump|\bu\.?s\.?\b|treasur|wall street|white house|"
                 r"congress|senate|payrolls|\bcpi\b|\bpce\b|nasdaq|s&p|\bdow\b", re.I)
@@ -85,15 +86,81 @@ def pick_company(rows: list[NewsRow], symbols: set[str], per_symbol: int, total:
     return out
 
 
+_RULES = [(l, re.compile(p, re.I), e) for l, p, e in PEOPLE] + [(l, re.compile(p, re.I), False) for l, p in TOPICS]
+
+
+def agenda_label(headline: str) -> str | None:
+    """Başlıkta geçen kişi/konu etiketi (Trump/Musk için ekonomik kelime şartıyla); tıklama tuzağıysa None."""
+    if CLICKBAIT.search(headline):
+        return None
+    return next((l for l, rx, need_econ in _RULES if rx.search(headline) and (not need_econ or _econ(headline))), None)
+
+
+# Fed duyurularından sadece para politikası (banka başvuru onayları, yaptırım kararları vb. değil)
+FED_POLICY = re.compile(r"fomc|monetary policy|federal funds|policy (statement|rate)|minutes|beige book|discount rate|"
+                        r"economic projections|interest rate|balance sheet|chair", re.I)
+
+
+def is_macro(r: NewsRow) -> bool:
+    if r.symbol == "@FED":
+        return r.source != "Fed duyuru" or bool(FED_POLICY.search(r.headline))
+    return r.symbol == "@MACRO" and bool(MACRO.search(r.headline)) and not CLICKBAIT.search(r.headline)
+
+
+@dataclass
+class Story:
+    """Aynı haberin kümesi: kaç farklı kaynak/hisse akışında çıktığı 'ne kadar konuşuldu' ölçüsü."""
+    label: str
+    rows: list[NewsRow]
+
+    @property
+    def sources(self) -> int:
+        """Kaç farklı yayın kuruluşu (aynı yazının farklı hisse akışlarında görünmesi sayılmaz)."""
+        return len({r.source for r in self.rows})
+
+    @property
+    def score(self) -> tuple[int, int]:
+        return self.sources, len({r.symbol for r in self.rows})
+
+    @property
+    def lead(self) -> NewsRow:
+        """Gösterilecek başlık: varsa Fed/Reuters/CNBC, yoksa en erken çıkan."""
+        rank = {"Fed duyuru": 0, "Fed konuşma": 0, "Reuters": 1, "CNBC": 2}
+        return min(self.rows, key=lambda r: (rank.get(r.source, 9), r.published_at))
+
+
+def top_stories(rows: list[NewsRow], label_of, total: int, per_label: int) -> list[Story]:
+    """Haberleri benzerliğe göre kümeler, en çok konuşulanları döner (etiket başına sınırla)."""
+    clusters: list[tuple[set[str], Story]] = []
+    for r in sorted(rows, key=lambda r: r.published_at):
+        label = label_of(r)
+        if not label:
+            continue
+        toks = _tokens(r.headline)
+        hit = next((st for t, st in clusters if _similar(toks, t) >= DUP), None)
+        if hit:
+            hit.rows.append(r)
+        else:
+            clusters.append((toks, Story(label, [r])))
+    out, count = [], {}
+    def key(st: Story):
+        s, n = st.score
+        return -s, not US.search(st.lead.headline), -n, -st.lead.published_at.timestamp()
+    for st in sorted((st for _, st in clusters), key=key):
+        if count.get(st.label, 0) >= per_label:
+            continue
+        count[st.label] = count.get(st.label, 0) + 1
+        out.append(st)
+        if len(out) >= total:
+            break
+    return out
+
+
 def pick_agenda(rows: list[NewsRow], per_label: int, total: int, dd: Deduper) -> list[tuple[str, NewsRow]]:
     """Kişi/konu başlıkta geçen haberler (filtrenin 'ilgisiz' dedikleri dahil: onlar tam da bu haberler)."""
     out, count = [], {}
-    rules = [(l, re.compile(p, re.I), e) for l, p, e in PEOPLE] + [(l, re.compile(p, re.I), False) for l, p in TOPICS]
     for r in sorted(rows, key=lambda r: r.published_at, reverse=True):
-        if CLICKBAIT.search(r.headline):
-            continue
-        label = next((l for l, rx, need_econ in rules
-                      if rx.search(r.headline) and (not need_econ or _econ(r.headline))), None)
+        label = agenda_label(r.headline)
         if not label or count.get(label, 0) >= per_label or not dd.new(r.headline):
             continue
         count[label] = count.get(label, 0) + 1
@@ -108,7 +175,7 @@ def pick_macro(rows: list[NewsRow], total: int, dd: Deduper) -> list[NewsRow]:
     out = []
     # önce Fed'in kendisi, sonra ABD ile ilgili olanlar, sonra diğerleri; her grupta yeniden eskiye
     for r in sorted(rows, key=lambda r: (r.symbol != "@FED", not US.search(r.headline), -r.published_at.timestamp())):
-        if r.symbol != "@FED" and (not MACRO.search(r.headline) or CLICKBAIT.search(r.headline)):
+        if not is_macro(r):
             continue
         if not dd.new(r.headline):
             continue

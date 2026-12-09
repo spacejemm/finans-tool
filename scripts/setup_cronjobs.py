@@ -35,6 +35,7 @@ JOBS = [
     ("finans · Telegram butonları", "telegram-buttons.yml", None, [-1], [0, 15, 30, 45], [-1]),
     ("finans · Haftalık bağlantılı bilançolar", "weekly-peers.yml", None, [5], [30], [1]),
     ("finans · Makro haberler", "macro-news.yml", None, [1, 5, 9, 13, 17, 21], [40], [-1]),
+    ("finans · Haftalık sektör raporu", "weekly-sectors.yml", None, [7, 9], [0], [6]),
 ]
 
 # Render ücretsiz planı 15 dk istek gelmezse uyutur (ilk açılış ~30 sn). 10 dk'da bir /health isteği uyanık tutar.

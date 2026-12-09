@@ -1,0 +1,33 @@
+# Cuma kapanışından sonra haftalık sektör raporu (Cumartesi sabahı; hafta başına bir kez, ikinci tetik Tiingo limiti için yedek).
+name: Haftalık sektör raporu
+# Zamanlama: cron-job.org workflow_dispatch ile tetikler (bkz. scripts/setup_cronjobs.py); saatler orada.
+on:
+  workflow_dispatch:
+concurrency: { group: db-jobs, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m app.jobs.weekly_sectors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Hata bildirimi (Telegram)
+        if: ${{ failure() || cancelled() }}
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # Bağımlılık yok (curl): kurulum adımı bozulsa da çalışır.
+        run: >-
+          curl -sS -o /dev/null --retry 3 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage"
+          --data-urlencode "chat_id=${TG_CHAT}"
+          --data-urlencode "disable_notification=$([ "$(TZ=Europe/Istanbul date +%-H)" -lt 8 ] && echo true || echo false)"
+          --data-urlencode "text=⚠️ finanstool · '${GITHUB_WORKFLOW}' işi hata verdi. Ayrıntı: ${RUN_URL}"

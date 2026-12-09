@@ -135,8 +135,11 @@ Eklenecek özellikler (onaylandı):
 - 14 Ara Pazartesi: haftalık önerinin cron-job.org ile ilk gerçek gönderimi.
 
 ### Yapılacaklar (sırayla)
-1. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık % değişimi
-   (ısı haritası, Telegram) + haftanın sektör/makro haberleri (artık `@MACRO`/`@FED` ve gündem seçimi var; LLM'siz).
+1. ~~Cuma haftalık sektör raporu~~ YAPILDI (9 Ara): `app/weekly_report.py`, `app/jobs/weekly_sectors.py`, `weekly-sectors.yml`;
+   Cumartesi 07:00 ve 09:00 UTC (ikincisi Tiingo limiti yedeği; hafta başına bir kez, sent_alerts source=weekly).
+   İçerik: 11 SPDR ETF haftalık % (emoji ısı haritası, <pre> tablo), S&P/Nasdaq, portföy haftalık % + en çok yükselen/düşen,
+   haftanın makrosu (8) ve öne çıkanları (10): haberler benzerlikle kümelenir, kaç farklı yayın kuruluşunda çıktığına göre sıralanır.
+   İlk gerçek gönderim 12 Ara Cumartesi: kontrol et. (Test sırasında Tiingo saatlik limiti doldu: önizlemeyi sık çalıştırma.)
 2. **Sektör doğruluğu**: haftalık öneride Yahoo `industry` şirketin gerçek işiyle uyuşuyor mu (İngilizce kalır, sözlük iptal).
 3. Fikirler: DMA uyarısında "1 hafta sustur" butonu (buton altyapısı hazır); Telegram'dan takipten çıkarma (şimdilik panel);
    tedarikçi/müşteri ilişkisi için LLM.

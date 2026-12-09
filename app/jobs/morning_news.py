@@ -44,17 +44,19 @@ def build_sections(rows: list[NewsRow], portfolio: set[str], watch: set[str]) ->
     ) if lines]
 
 
-def _visible(s: str) -> int:
+def visible_len(s: str) -> int:
+    """Telegram'ın saydığı uzunluk: HTML etiketleri ve link adresleri sayılmaz."""
     return len(re.sub(r"<[^>]+>", "", s))
 
 
 def split_messages(header: str, sections: list[tuple[str, list[str]]], footer: str) -> list[str]:
     msgs, cur = [], [header]
     for title, lines in sections:
-        for i, line in enumerate([f"\n<b>{title}</b>"] + lines):
-            if _visible("\n".join(cur + [line, footer])) > LIMIT:
+        head = [f"\n<b>{title}</b>"] if title else []  # başlıksız bölüm: satırlar olduğu gibi
+        for i, line in enumerate(head + lines):
+            if visible_len("\n".join(cur + [line, footer])) > LIMIT:
                 msgs.append("\n".join(cur))
-                cur = [header + " (devam)", f"\n<b>{title}</b>"] if i else [header + " (devam)"]
+                cur = [header + " (devam)"] + (head if i and head else [])
             cur.append(line)
     msgs.append("\n".join(cur + [footer]))
     return msgs

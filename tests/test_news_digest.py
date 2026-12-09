@@ -43,3 +43,19 @@ def test_split_and_window():
     msgs = split_messages("H", [("A", lines)], "F")
     assert len(msgs) >= 2 and all(len(m) <= 4000 for m in msgs) and msgs[-1].endswith("F")
     assert window_hours(datetime(2026, 12, 14, 6, 0).astimezone()) in (24, 72)
+
+
+def test_labels_and_fed_policy():
+    from app.news_digest import agenda_label, is_macro
+    assert agenda_label("Nvidia Lawyer Saw No Red Flags Where Alice Huang Worked") is None
+    assert agenda_label("Jensen Huang appears before Congress") == "Jensen Huang"
+    assert agenda_label("Nvidia, Palo Alto, Anthropic, and More Stocks That Explain Today's Market") is None
+    fed = lambda h: NewsRow("@FED", h, "https://x", "Fed duyuru", T, "normal")  # noqa: E731
+    assert not is_macro(fed("Federal Reserve Board announces approval of application by First Bancorp"))
+    assert is_macro(fed("Federal Reserve issues FOMC statement"))
+
+
+def test_split_untitled_section_has_no_empty_heading():
+    msgs = split_messages("H", [("", [f"satır {i} " + "y" * 300 for i in range(30)])], "")
+    assert len(msgs) >= 2 and all("<b></b>" not in m for m in msgs)
+    assert msgs[1].startswith("H (devam)")
