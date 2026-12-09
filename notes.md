@@ -95,6 +95,14 @@ Eklenecek özellikler (onaylandı):
   panelde "Son uyarılar · 7 gün". Panel açıklamaları yeni DMA kuralına göre düzeltildi.
 - (3) YAPILDI: cron-job.org "finans · Panel uyanık tut", 10 dk'da bir GET /health, 04-22 UTC (07:00-01:59 TSİ), ~590 saat/ay
   (Render ücretsiz 750 saat). Sırada (2) bekçi.
+- Haberler: toplanıyor ama hiçbir yerde gösterilmiyor (günlük özet yapılmadı). 90 günden eskiler silinir (08d0b44), uyarı kaydı 180 gün.
+  Kullanıcı sordu "neden kaydediyoruz, haber bildirimi yok". Sıra: bekçi → **haberler**:
+  (a) sabah mesajına portföy/takip listesinin son 24 saatteki "önemli" haberleri (başlık + link, en fazla 10);
+  (b) **gündem haberleri** (kullanıcı istedi): şirket dışı, sektörü etkileyen kişi/konu haberleri (Amodei/Anthropic, Jensen Huang, Musk,
+  Altman/OpenAI, Lisa Su, ihracat kısıtları...). Finnhub genel akışı zayıf (100 haber/~1,5 gün, Amodei/Huang yok) ama bizim şirket
+  haberlerimizde bol var (2 haftada Huang 614, Musk 648, Amodei 22); çoğu filtrede "unrelated" işaretli → **ilgisizleri silme fikri iptal**.
+  Yapılacak: kişi/konu listesiyle eşleştir (başlıkta geçen), aynı başlığı birleştir, tıklama tuzağı ("Should You Buy" vb.) ele,
+  kişi başına günde 1-2. Liste kullanıcıya soruldu.
 - **Gece seansı maddesi düştü** (kullanıcı: 23/5 artık normal, konuşulmuştu); DMA normal seans kapanışıyla devam.
 
 ### Önce kontrol et (yeni oturumun ilk işi)
