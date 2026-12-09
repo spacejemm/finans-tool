@@ -102,7 +102,8 @@ Eklenecek özellikler (onaylandı):
   Altman/OpenAI, Lisa Su, ihracat kısıtları...). Finnhub genel akışı zayıf (100 haber/~1,5 gün, Amodei/Huang yok) ama bizim şirket
   haberlerimizde bol var (2 haftada Huang 614, Musk 648, Amodei 22); çoğu filtrede "unrelated" işaretli → **ilgisizleri silme fikri iptal**.
   Yapılacak: kişi/konu listesiyle eşleştir (başlıkta geçen), aynı başlığı birleştir, tıklama tuzağı ("Should You Buy" vb.) ele,
-  kişi başına günde 1-2. Liste kullanıcıya soruldu.
+  kişi başına günde 1-2. Liste ve makro kararı `const.md`'de (Trump, Warsh, Powell + Fed/makro; 10 sınırı yok).
+  (c) **makro haberler**: Finnhub genel akış (Reuters/CNBC) birkaç saatte bir saklanır + Fed RSS (press_all.xml, speeches.xml çalışıyor).
 - **Gece seansı maddesi düştü** (kullanıcı: 23/5 artık normal, konuşulmuştu); DMA normal seans kapanışıyla devam.
 
 ### Önce kontrol et (yeni oturumun ilk işi)

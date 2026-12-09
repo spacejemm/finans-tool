@@ -20,6 +20,14 @@
 - MVP'de işlem kaydı yok: sadece her hisse için **adet ve ortalama maliyet** elle tutulur. Maliyet doğruluğu için referans üyelik platformu esas alınır (ayrıntı `private/`).
 - DMA alarmı iki kademe: %5 "yaklaşıyor" (günlük özete), %2 "kritik" (anında) + ortalamanın kesilmesi (anında). Hisse başına değiştirilebilir. Seviyeler resmi seans kapanışlarından hesaplanır.
 - Haber bildirimi: haberler **günlük özete** girer; **anında** bildirim yalnızca çok net olaylar için (SEC bildirimleri, bilanço). Sıralama ve "neden önemli" cümlesi ileride LLM ile. Haber filtresi hiçbir haberi silmez, durum + gerekçe yazar; son 6 saatteki şirket haberi gürültü sayılmaz.
+- **Yatırımcı bakışı, büyük çerçeve** (kullanıcı, 9 Ara 2026): "spekülatör değiliz, olayımız yatırım". Hisse haberlerinin yanında
+  hisseden bağımsız **makro** (Fed, faiz, enflasyon, istihdam, ticaret/gümrük, genel ekonomi) ve **gündem** haberleri de gelir.
+  Kişiler: Donald Trump, Kevin Warsh, Jerome Powell, Dario Amodei, Jensen Huang, Elon Musk, Sam Altman, Lisa Su, Mark Zuckerberg,
+  Satya Nadella, Sundar Pichai. Konular: Fed/FOMC, enflasyon, istihdam, tahvil faizleri, gümrük/ticaret, çip ihracat kısıtları,
+  yapay zekâ düzenlemeleri, veri merkezi yatırımları. Siyasi isimler (Trump, Musk) ekonomik bir kelimeyle birlikte geçmeli (gürültü).
+  Günlük haber sayısı için sabit 10 sınırı yok (kullanıcı: "genişletebiliriz"); okunurluk için bölümlere ayrılır, Telegram 4096
+  karakter sınırında mesaj bölünür. Kaynaklar: Finnhub şirket haberleri + Finnhub genel akış (Reuters/CNBC, son 100 haber; birkaç
+  saatte bir çekilip saklanır) + Fed RSS (duyurular, konuşmalar).
 - DMA anında bildirim: %2 kritik yaklaşma ve ortalamanın kesilmesi. Aynı uyarı tekrar gönderilmez; fiyat ortalamadan %7 uzaklaşınca uyarı yeniden kurulur. Bir çalıştırmadaki tüm uyarılar tek mesajda toplanır.
 - Hosting: önce **neredeyse bedava** yol: alarm kontrolleri zamanlanmış betik (örn. GitHub Actions), web paneli ücretsiz katmanda, ücretsiz Postgres. Kod "alarm kontrol betiği" ve "web paneli" diye ayrı tutulur ki sonra tek sunucuya ($2-5/ay) taşınabilsin. Limitler kurulum sırasında doğrulanır.
 - Hosting kararı (30 Kas 2026): şimdilik **GitHub Actions + public repo** (dakika sınırı yok) + ücretsiz bulut Postgres; ileride küçük bir sunucu ($5/ay) açılabilir. Portföy verisi repoda değil veritabanında durur.
