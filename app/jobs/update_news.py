@@ -1,9 +1,10 @@
-"""Finnhub'tan haberleri çeker, filtreler ve DB'ye yazar (hiçbir haber silinmez)."""
+"""Finnhub'tan haberleri çeker, filtreler ve DB'ye yazar. Filtre haber silmez (durum + gerekçe yazar);
+KEEP_DAYS'ten eski haberler tablo büyümesin diye silinir."""
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.jobs import err, sym as _sym
 from app.db import Company, News, SessionLocal, init_db
@@ -12,6 +13,7 @@ from app.portfolio import tracked_symbols
 from app.providers.finnhub import company_name, company_news
 
 FINNHUB_PAUSE = 1.1  # ücretsiz katman: ~60 çağrı/dk
+KEEP_DAYS = 90
 
 
 def ensure_company_names(client: httpx.Client, s, symbols: list[str]) -> dict[str, str]:
@@ -55,6 +57,8 @@ def update(symbols: list[str]) -> Counter:
                 stats[it.status] += 1
             s.commit()
             time.sleep(FINNHUB_PAUSE)
+        stats["silinen"] = s.execute(delete(News).where(News.published_at < now - timedelta(days=KEEP_DAYS))).rowcount
+        s.commit()
     return stats
 
 
