@@ -6,6 +6,7 @@ Gereken (.env, repoya girmez):
 
 Kullanım:  python -m scripts.setup_cronjobs           (sadece planı yazdırır)
            python -m scripts.setup_cronjobs --apply   (eksik işleri oluşturur; aynı başlıklı iş varsa atlar)
+Ayrıca paneli uyanık tutan bir GET işi (PING).
 Saatler UTC (workflow'lardaki eski cron'larla aynı). wdays: 0=Pazar ... 6=Cumartesi.
 Anahtarlar hiçbir zaman ekrana basılmaz.
 """
@@ -34,6 +35,19 @@ JOBS = [
     ("finans · Telegram butonları", "telegram-buttons.yml", None, [-1], [0, 15, 30, 45], [-1]),
     ("finans · Haftalık bağlantılı bilançolar", "weekly-peers.yml", None, [5], [30], [1]),
 ]
+
+# Render ücretsiz planı 15 dk istek gelmezse uyutur (ilk açılış ~30 sn). 10 dk'da bir /health isteği uyanık tutar.
+# Sadece 07:00-01:59 TSİ (04-22 UTC): ayda ~590 saat, ücretsiz 750 saatlik sınırın altında; gece uyur.
+PING = ("finans · Panel uyanık tut", "https://finans-tool.onrender.com/health", list(range(4, 23)), [0, 10, 20, 30, 40, 50])
+
+
+def ping_body(title, url, hours, minutes):
+    return {"job": {
+        "title": title, "url": url, "enabled": True, "saveResponses": False, "requestMethod": 0,  # GET
+        "schedule": {"timezone": "UTC", "expiresAt": 0, "hours": hours, "minutes": minutes,
+                     "mdays": [-1], "months": [-1], "wdays": [-1]},
+        "notification": {"onFailure": False, "onSuccess": False, "onDisable": True},
+    }}
 
 
 def job_body(title, workflow, inputs, hours, minutes, wdays, gh_token):
@@ -65,8 +79,12 @@ def main(apply: bool) -> None:
         r = c.get("/jobs")
         r.raise_for_status()
         existing = {j["title"] for j in r.json().get("jobs", [])}
-        for title, wf, inputs, hours, minutes, wdays in JOBS:
-            plan = f"{title:42} {wf:22} saat={hours} dk={minutes} gün={wdays} inputs={inputs or '-'}"
+        todo = [(title, f"{title:42} {wf:22} saat={hours} dk={minutes} gün={wdays} inputs={inputs or '-'}",
+                 job_body(title, wf, inputs, hours, minutes, wdays, gh))
+                for title, wf, inputs, hours, minutes, wdays in JOBS]
+        title, url, hours, minutes = PING
+        todo.append((title, f"{title:42} GET /health            saat={hours} dk={minutes}", ping_body(*PING)))
+        for title, plan, job in todo:
             if title in existing:
                 print(f"VAR    {plan}")
                 continue
@@ -75,7 +93,7 @@ def main(apply: bool) -> None:
                 continue
             for wait in (0, 20, 60, 120):  # 429: hız sınırı, bekleyip tekrar dene
                 time.sleep(wait)
-                r = c.put("/jobs", json=job_body(title, wf, inputs, hours, minutes, wdays, gh))
+                r = c.put("/jobs", json=job)
                 if r.status_code != 429:
                     break
             print(f"{'EKLENDİ' if r.is_success else f'HATA {r.status_code}'} {plan}")

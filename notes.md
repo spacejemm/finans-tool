@@ -93,6 +93,8 @@ Eklenecek özellikler (onaylandı):
   Telegram bildirimi; sonra mevcut liste (sektör sözlüğü, Cuma sektör raporu, günlük özet).
 - (1) YAPILDI: `sent_alerts` tablosu + `app/alert_log.py`; DMA, bilanço takvimi ve bilanço sonucu (ilk mesaj) gönderilince yazılır;
   panelde "Son uyarılar · 7 gün". Panel açıklamaları yeni DMA kuralına göre düzeltildi.
+- (3) YAPILDI: cron-job.org "finans · Panel uyanık tut", 10 dk'da bir GET /health, 04-22 UTC (07:00-01:59 TSİ), ~590 saat/ay
+  (Render ücretsiz 750 saat). Sırada (2) bekçi.
 - **Gece seansı maddesi düştü** (kullanıcı: 23/5 artık normal, konuşulmuştu); DMA normal seans kapanışıyla devam.
 
 ### Önce kontrol et (yeni oturumun ilk işi)
