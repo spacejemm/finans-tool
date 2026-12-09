@@ -33,4 +33,5 @@ jobs:
         run: >-
           curl -sS -o /dev/null --retry 3 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage"
           --data-urlencode "chat_id=${TG_CHAT}"
+          --data-urlencode "disable_notification=$([ "$(TZ=Europe/Istanbul date +%-H)" -lt 8 ] && echo true || echo false)"
           --data-urlencode "text=⚠️ finanstool · '${GITHUB_WORKFLOW}' işi hata verdi. Ayrıntı: ${RUN_URL}"

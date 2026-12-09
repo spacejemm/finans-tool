@@ -55,3 +55,13 @@ def test_session_only_clear_crosses():
     assert not instant_in_session(sig("cross_up", dist=0.4))   # kıl payı: kapanışa kalır
     assert not instant_in_session(sig("critical", dist=0.5))   # yakınlık: kapanışa kalır
     assert not instant_in_session(None)
+
+
+def test_silent_rules():
+    from datetime import datetime, timezone
+    from app.telegram import silent
+    day = datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)    # 18:00 TSİ
+    night = datetime(2026, 12, 9, 23, 30, tzinfo=timezone.utc)  # 02:30 TSİ
+    assert not silent(True, day)
+    assert silent(False, day)
+    assert silent(True, night)

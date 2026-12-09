@@ -69,7 +69,10 @@ def run(dry_run: bool = False) -> None:
             msg = format_message(items, changed, tr_time(now), watch)
             print(body(msg))
             if not dry_run:
-                send_message(msg)  # gönderim başarısızsa commit yok, sonraki çalıştırmada tekrar denenir
+                # sesli: portföyde yarın bilanço ya da tarih değişikliği; uzak hatırlatmalar ve takip listesi sessiz
+                loud = (any(left <= 1 and u.symbol not in watch for u, left in items)
+                        or any(sym not in watch for sym, _, _ in changed))
+                send_message(msg, loud=loud)  # gönderim başarısızsa commit yok, sonraki çalıştırmada tekrar denenir
                 log_sent(s, "earnings",
                          [(u.symbol, f"Bilanço {u.day:%d.%m}, {left} gün kaldı") for u, left in items]
                          + [(sym, f"Bilanço tarihi değişti: {old:%d.%m} → {new:%d.%m}") for sym, old, new in changed])

@@ -2,7 +2,12 @@
 import html
 import os
 import time
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
 import httpx
+
+QUIET_HOURS = range(0, 8)  # TSİ 00:00-07:59: her mesaj sessiz
 
 
 def esc(text: str) -> str:
@@ -41,11 +46,19 @@ def _call(method: str, payload: dict) -> dict:
     return data["result"]
 
 
-def send_message(text: str, buttons: list[list[tuple[str, str]]] | None = None) -> int:
+def silent(loud: bool, now_utc: datetime | None = None) -> bool:
+    """Bildirim sessiz mi gitsin? Sadece önemli (loud) mesajlar ses çıkarır, gece saatlerinde hiçbiri."""
+    hour = (now_utc or datetime.now(timezone.utc)).astimezone(ZoneInfo("Europe/Istanbul")).hour
+    return not loud or hour in QUIET_HOURS
+
+
+def send_message(text: str, buttons: list[list[tuple[str, str]]] | None = None, loud: bool = False) -> int:
     """HTML biçimli mesaj gönderir, mesaj kimliğini döner; hata olursa istisna fırlatır.
-    buttons: satır satır (yazı, callback_data) çiftleri; mesajın altında buton olarak çıkar."""
+    buttons: satır satır (yazı, callback_data) çiftleri; mesajın altında buton olarak çıkar.
+    loud: önemli mesaj (sesli bildirim); varsayılan sessiz. Gece (QUIET_HOURS) her zaman sessiz."""
     return _call("sendMessage", {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text, "parse_mode": "HTML",
-                                 "disable_web_page_preview": True, **_markup(buttons)})["message_id"]
+                                 "disable_web_page_preview": True, "disable_notification": silent(loud),
+                                 **_markup(buttons)})["message_id"]
 
 
 def _markup(buttons: list[list[tuple[str, str]]] | None) -> dict:

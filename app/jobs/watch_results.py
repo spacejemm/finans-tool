@@ -90,7 +90,7 @@ class Watcher:
         if self.dry_run:
             return
         if new:
-            r.message_id = send_message(msg)
+            r.message_id = send_message(msg, loud=r.symbol not in self.watch)
         elif r.message_id:
             edit_message(r.message_id, msg)
         with SessionLocal() as s:

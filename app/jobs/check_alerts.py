@@ -93,7 +93,9 @@ def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
             msg = format_message(to_send, tr_time(max(live_times)) if live_times else None, watch)
             print(body(msg))
             if not dry_run:
-                send_message(msg)  # gönderim başarısızsa durum kaydedilmez, sonraki çalıştırmada tekrar denenir
+                # sesli: seans içinde portföyden net kesişme; kapanış özeti ve takip listesi sessiz
+                loud = in_session and any(g.symbol not in watch for g in to_send)
+                send_message(msg, loud=loud)  # gönderim başarısızsa durum kaydedilmez, sonraki çalıştırmada tekrar denenir
                 log_sent(s, "dma", [(g.symbol, describe(g, bool(live_times))) for g in to_send])
         else:
             print("Gönderilecek uyarı yok.")

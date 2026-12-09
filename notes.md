@@ -99,6 +99,8 @@ Eklenecek özellikler (onaylandı):
   (bağımlılıksız). (b) `app/jobs/watchdog.py`, sabah işinin sonunda (always): kapanış fiyatı eksik hisse, son seansta canlı fiyat,
   36 saatte haber, 30 saatte bilanço takvimi; sorun yoksa susar. Tatil ertesi yanlış alarm verebilir. 15 dk'lık işler (DMA, butonlar)
   kalıcı bozulursa her turda mesaj atar (bilerek: gerçek arıza). Hata adımı gerçek bir hatayla henüz denenmedi.
+- (4) YAPILDI: `send_message(..., loud=)`, varsayılan sessiz; 00-08 TSİ her şey sessiz. Sesli: seans içi portföy kesişmesi,
+  portföy bilanço sonucu, portföyde yarın bilanço / tarih değişikliği, bekçi, hata adımı. Sırada: haberler (a, b, c).
 - Haberler: toplanıyor ama hiçbir yerde gösterilmiyor (günlük özet yapılmadı). 90 günden eskiler silinir (08d0b44), uyarı kaydı 180 gün.
   Kullanıcı sordu "neden kaydediyoruz, haber bildirimi yok". Sıra: bekçi → **haberler**:
   (a) sabah mesajına portföy/takip listesinin son 24 saatteki "önemli" haberleri (başlık + link, en fazla 10);

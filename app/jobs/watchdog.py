@@ -56,7 +56,7 @@ def run(dry_run: bool = False) -> None:
                     + [f"• {esc(p)}" for p in problems])
     print(body(msg))
     if not dry_run:
-        send_message(msg)
+        send_message(msg, loud=True)
 
 
 if __name__ == "__main__":
