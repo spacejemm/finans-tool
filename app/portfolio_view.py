@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
+from app.alert_log import LoggedAlert, recent
 from app.alerts import signals_for
 from app.db import Earnings, Fundamental, SessionLocal
 from app.earnings import CALENDAR_DAYS, HOUR_TEXT
@@ -84,6 +85,7 @@ class View:
     earnings_fetched: str | None  # bilanço verisinin çekildiği TSİ saat/tarih
     watch_rows: list[Row]
     fundamentals_fetched: str | None
+    sent_alerts: list[LoggedAlert]  # son 7 günde Telegram'a gidenler, yeniden eskiye
 
 
 def _fill(ser, r: Row, earnings: dict, funds: dict, today, close_days: list, live_times: list) -> None:
@@ -131,6 +133,7 @@ def build_view() -> View:
         all_series = load_all_series(s, [r.symbol for r in rows + watch_rows])
         for r in rows + watch_rows:
             _fill(all_series[r.symbol], r, earnings, funds, today, close_days, live_times)
+        sent_alerts = recent(s)
     total_value = sum(r.value or 0 for r in rows)
     for r in rows:
         r.weight = (r.value / total_value * 100) if r.value and total_value else None
@@ -156,4 +159,5 @@ def build_view() -> View:
                             if ffetched else None)
     return View(rows, total_value, sum(r.avg_cost * r.shares for r in rows), day_change,
                 max(close_days) if close_days else None, tr_time(latest_live) if latest_live else None,
-                len(live_times), session_open, stale, calendar, earnings_fetched, watch_rows, fundamentals_fetched)
+                len(live_times), session_open, stale, calendar, earnings_fetched, watch_rows, fundamentals_fetched,
+                sent_alerts)

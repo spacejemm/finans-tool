@@ -173,15 +173,29 @@
 </table>
 </div>
 
+<h2 class="sec">Son uyarılar <span class="muted" style="font-weight:400">· 7 gün, Telegram'a gidenler</span></h2>
+<div class="tablewrap alerts">
+<table>
+  <thead><tr><th class="l">Zaman (TSİ)</th><th class="l">Hisse</th><th class="l">Tür</th><th class="l">Ayrıntı</th></tr></thead>
+  <tbody>
+  {% for a in v.sent_alerts %}
+    <tr><td class="l">{{ a.when }}</td><td class="l sym">{{ a.symbol }}</td><td class="l muted">{{ a.source }}</td><td class="l">{{ a.text }}</td></tr>
+  {% else %}
+    <tr><td colspan="4" class="l muted">Son 7 günde kayıtlı uyarı yok (kayıt 9 Aralık 2026'da başladı).</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
 <details class="explain" open>
   <summary>Durumlar ne anlama geliyor?</summary>
   <dl>
     <dt><span class="badge b-cross_up">SMA50'nin üstüne çıktı</span></dt>
-    <dd>Fiyat önceki kapanışta ortalamanın <b>altındaydı</b>, şimdi <b>üstünde</b>. Ortalamayı yukarı kesti (olumlu teknik sinyal). Telegram'a anında gider.</dd>
+    <dd>Fiyat önceki kapanışta ortalamanın <b>altındaydı</b>, şimdi <b>üstünde</b>. Ortalamayı yukarı kesti (olumlu teknik sinyal). Seans içinde ortalamayı en az %{{ '%g' % live_cross }} geçtiyse Telegram'a anında gider, daha azsa kapanış sonrası mesajda (kapanışta hâlâ geçerliyse).</dd>
     <dt><span class="badge b-cross_down">SMA200'ün altına indi</span></dt>
-    <dd>Fiyat önceki kapanışta ortalamanın <b>üstündeydi</b>, şimdi <b>altında</b>. Ortalamayı aşağı kesti (zayıflık sinyali). Telegram'a anında gider.</dd>
+    <dd>Fiyat önceki kapanışta ortalamanın <b>üstündeydi</b>, şimdi <b>altında</b>. Ortalamayı aşağı kesti (zayıflık sinyali). Telegram'a yukarı kesişmeyle aynı kuralla gider.</dd>
     <dt><span class="badge b-critical">SMA50'ye %1.4 yakın</span></dt>
-    <dd><b>Kritik:</b> fiyat 50 veya 200 günlük ortalamaya <b>%{{ '%g' % th.critical }}</b> veya daha yakın; kesişme an meselesi. Telegram'a anında gider, aynı uyarı fiyat ortalamadan %{{ '%g' % rearm }} uzaklaşana kadar tekrarlanmaz.</dd>
+    <dd><b>Kritik:</b> fiyat 50 veya 200 günlük ortalamaya <b>%{{ '%g' % th.critical }}</b> veya daha yakın; kesişme an meselesi. Telegram'a kapanış sonrası mesajda gider (seans içinde gidip geldiği için anında değil), aynı uyarı fiyat ortalamadan %{{ '%g' % rearm }} uzaklaşana kadar tekrarlanmaz.</dd>
     <dt><span class="badge b-approaching">SMA200'e %3.8 yakın</span></dt>
     <dd><b>Yaklaşıyor:</b> fiyat ortalamaya <b>%{{ '%g' % th.approaching }}</b> veya daha yakın. Sadece panelde (ileride günlük özette); anında bildirim yok.</dd>
   </dl>

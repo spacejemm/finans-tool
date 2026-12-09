@@ -76,6 +76,16 @@ class AlertState(Base):
     last_cross_day: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
+class SentAlert(Base):
+    """Telegram'a gönderilmiş uyarıların kaydı (panelde 'Son uyarılar'; public loglar maskeli olduğundan teşhis için)."""
+    __tablename__ = "sent_alerts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sent_at: Mapped[datetime] = mapped_column(DateTime, index=True)  # UTC
+    source: Mapped[str] = mapped_column(String(12))   # dma | earnings | result
+    symbol: Mapped[str] = mapped_column(String(12))
+    text: Mapped[str] = mapped_column(String(200))
+
+
 class Holding(Base):
     """Portföy pozisyonu (panelden düzenlenir). Maliyet için referans platform esas alınır."""
     __tablename__ = "holdings"

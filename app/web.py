@@ -13,7 +13,7 @@ from sqlalchemy import select
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import record_failure, too_many_attempts, verify_password
-from app.alerts import REARM_PCT
+from app.alerts import LIVE_CROSS_MIN_PCT, REARM_PCT
 from app.db import Holding, SessionLocal, WatchItem, init_db
 from app.dma import Thresholds
 from app.jobs.update_quotes import refresh
@@ -109,7 +109,8 @@ def dashboard(request: Request):
     if not request.session.get("auth"):
         return RedirectResponse("/login", status_code=303)
     return templates.TemplateResponse(request, "dashboard.html",
-                                      {"v": build_view(), "th": Thresholds(), "rearm": REARM_PCT})
+                                      {"v": build_view(), "th": Thresholds(), "rearm": REARM_PCT,
+                                       "live_cross": LIVE_CROSS_MIN_PCT})
 
 
 # --- Portföy / takip listesi düzenleme ---

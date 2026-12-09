@@ -12,6 +12,7 @@ import sys
 from sqlalchemy import select
 
 from app.jobs import body, syms
+from app.alert_log import log_sent
 from app.alerts import State, decide, instant_in_session, signals_for, WINDOWS
 from app.db import AlertState, SessionLocal, init_db
 from app.dma import distance_pct, sma
@@ -28,6 +29,12 @@ LABEL = {
     "cross_down": "ortalamayı AŞAĞI kesti",
 }
 ICON = {"critical": "🟠", "cross_up": "🟢", "cross_down": "🔴"}
+
+
+def describe(s, live: bool) -> str:
+    side = "üstünde" if s.distance >= 0 else "altında"
+    return (f"{s.window} günlük {LABEL[s.kind]} · %{abs(s.distance):.1f} {side}"
+            + (" (seans içi)" if live else " (kapanış)"))
 
 
 def format_message(sigs, live_time: str | None, watch: frozenset[str] = frozenset()) -> str:
@@ -87,6 +94,7 @@ def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
             print(body(msg))
             if not dry_run:
                 send_message(msg)  # gönderim başarısızsa durum kaydedilmez, sonraki çalıştırmada tekrar denenir
+                log_sent(s, "dma", [(g.symbol, describe(g, bool(live_times))) for g in to_send])
         else:
             print("Gönderilecek uyarı yok.")
         if not dry_run:

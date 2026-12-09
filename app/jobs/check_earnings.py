@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import httpx
 from sqlalchemy import select
 
+from app.alert_log import log_sent
 from app.jobs import body, err, sym as _sym, syms
 from app.db import Earnings, EarningsAlert, SessionLocal, init_db
 from app.earnings import Upcoming, due_tiers, format_message, tier_to_send
@@ -69,6 +70,9 @@ def run(dry_run: bool = False) -> None:
             print(body(msg))
             if not dry_run:
                 send_message(msg)  # gönderim başarısızsa commit yok, sonraki çalıştırmada tekrar denenir
+                log_sent(s, "earnings",
+                         [(u.symbol, f"Bilanço {u.day:%d.%m}, {left} gün kaldı") for u, left in items]
+                         + [(sym, f"Bilanço tarihi değişti: {old:%d.%m} → {new:%d.%m}") for sym, old, new in changed])
         else:
             print("Gönderilecek bilanço uyarısı yok.")
         if not dry_run:

@@ -89,16 +89,16 @@ Eklenecek özellikler (onaylandı):
 - **Karar (kullanıcı seçti):** seansta sadece ortalamayı en az %1 farkla kesenler anında gider (`LIVE_CROSS_MIN_PCT`); "kritik" yakınlık ve
   kıl payı kesişmeler durum değiştirmeden kapanış sonrası tek mesaja kalır (cda731c).
 - Kontrol: 10 Ara seansında anlık mesaj sayısı azaldı mı, kapanış mesajında bekletilenler geldi mi?
-- Öneri listesi kullanıcıya sunuldu (cevap bekliyor): gönderilen uyarı kaydı (alert_log) + panelde "son uyarılar"; bekçi kontrolü;
-  Render uyku (ilk açılış ~30 sn) için cron-job.org ping; önem derecesine göre sessiz Telegram bildirimi; mevcut liste (sektör sözlüğü,
-  Cuma sektör raporu, günlük özet).
+- Kullanıcı sırayı onayladı: (1) uyarı kaydı → (3) Render uyanık tutma ping'i → (2) bekçi kontrolü → (4) önem derecesine göre sessiz
+  Telegram bildirimi; sonra mevcut liste (sektör sözlüğü, Cuma sektör raporu, günlük özet).
+- (1) YAPILDI: `sent_alerts` tablosu + `app/alert_log.py`; DMA, bilanço takvimi ve bilanço sonucu (ilk mesaj) gönderilince yazılır;
+  panelde "Son uyarılar · 7 gün". Panel açıklamaları yeni DMA kuralına göre düzeltildi.
+- **Gece seansı maddesi düştü** (kullanıcı: 23/5 artık normal, konuşulmuştu); DMA normal seans kapanışıyla devam.
 
 ### Önce kontrol et (yeni oturumun ilk işi)
 - **cron-job.org gece turları:** 8 Ara gecesi Kapanış sonrası 4 tur `workflow_dispatch` ile çalıştı mı, girdiler (final/fundamentals)
   kabul edildi mi, DMA mesajı tek mesaj olarak geldi mi? `gh run list --event workflow_dispatch`. Hata olursa cron-job.org e-posta atar.
   Gün içinde DMA turları 15 dk'da bir düzenli mi? (Kurulum: `scripts/setup_cronjobs.py`, anahtarlar `.env`: CRONJOB_API_KEY, GH_DISPATCH_TOKEN.)
-- **Gece seansı verisi:** ücretsiz Finnhub quote 23/5 gece seansında (21:00-04:00 ET = 04:00-11:00 TSİ) fiyat veriyor mu? Sonuca göre sabah
-  mesajına "gece hareketleri" eklenir.
 - **Render paneli:** https://finans-tool.onrender.com — son push'lar (Özet/Geniş/Temel, Özet dar tablo 7f9f870) yayına girdi mi;
   kullanıcı Özet görünümünü beğenmezse Durum sütununu sona almak alternatif.
 - **Bilanço sonucu mesajları:** AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc). Mesaj geldi mi, düzenlendi mi?

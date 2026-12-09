@@ -21,6 +21,7 @@ from app.market import NY, ny_now
 from app.portfolio import load_watchlist
 from app.providers import finnhub, sec, yahoo
 from app.results import TAIL, covers, format_result, mode_for, window
+from app.alert_log import log_sent
 from app.telegram import edit_message, send_message
 
 POLL = 60           # SEC yoklama aralığı (sn)
@@ -94,6 +95,8 @@ class Watcher:
             edit_message(r.message_id, msg)
         with SessionLocal() as s:
             s.merge(r)
+            if new:
+                log_sent(s, "result", [(r.symbol, f"Bilanço açıklandı ({r.day:%d.%m})")])
             s.commit()
 
     def apply_numbers(self, r: EarningsResult, n: dict, now: datetime) -> bool:
