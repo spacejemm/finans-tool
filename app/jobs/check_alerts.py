@@ -3,6 +3,8 @@ gerekenleri tek Telegram mesajında gönderir.
 
 Kullanım:  python -m app.jobs.check_alerts            (gönderir)
            python -m app.jobs.check_alerts --dry-run  (sadece yazdırır, durumu değiştirmez)
+           python -m app.jobs.check_alerts --daily-summary
+               (kapanış sonrası: veri tamamsa günde bir kez gün sonu portföy özeti, DMA uyarılarıyla aynı mesajda)
            python -m app.jobs.check_alerts --hold-if-incomplete
                (kapanış sonrası ara turlar: verisi çekilemeyen hisse varsa sadece fiyatları kaydeder, uyarıyı
                 değerlendirmez; son tur hepsini tek mesajda gönderir)
@@ -13,6 +15,8 @@ from sqlalchemy import select
 
 from app.jobs import body, syms
 from app.alert_log import log_sent
+from app.daily_summary import KEY, already_sent, format_summary, index_changes, key_text
+from app.portfolio_view import build_view
 from app.alerts import State, decide, instant_in_session, signals_for, WINDOWS
 from app.db import AlertState, SessionLocal, init_db
 from app.dma import distance_pct, sma
@@ -29,6 +33,15 @@ LABEL = {
     "cross_down": "ortalamayı AŞAĞI kesti",
 }
 ICON = {"critical": "🟠", "cross_up": "🟢", "cross_down": "🔴"}
+
+
+def build_summary(s, all_series) -> tuple[str | None, object]:
+    """Gün sonu özeti (bugün gönderilmediyse). Paneldeki hesapla aynı (build_view)."""
+    v = build_view()
+    day = v.last_close_day
+    if not day or already_sent(s, day):
+        return None, day
+    return format_summary(day, v.rows, index_changes(all_series)), day
 
 
 def describe(s, live: bool) -> str:
@@ -53,7 +66,7 @@ def format_message(sigs, live_time: str | None, watch: frozenset[str] = frozense
     return "\n".join(lines)
 
 
-def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
+def run(dry_run: bool = False, hold_if_incomplete: bool = False, daily_summary: bool = False) -> None:
     init_db()
     symbols = tracked_symbols()
     watch = frozenset(load_watchlist())
@@ -89,14 +102,21 @@ def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
                 if not dry_run:
                     row.armed, row.last_cross_day = new.armed, new.last_cross_day
                     s.add(row)
-        if to_send:
-            msg = format_message(to_send, tr_time(max(live_times)) if live_times else None, watch)
+        summary, day = None, None
+        if daily_summary and not in_session:
+            summary, day = build_summary(s, all_series)
+        parts = [p for p in (summary, format_message(to_send, tr_time(max(live_times)) if live_times else None, watch)
+                             if to_send else None) if p]
+        if parts:
+            msg = "\n\n".join(parts)
             print(body(msg))
             if not dry_run:
                 # sesli: seans içinde portföyden net kesişme; kapanış özeti ve takip listesi sessiz
                 loud = in_session and any(g.symbol not in watch for g in to_send)
                 send_message(msg, loud=loud)  # gönderim başarısızsa durum kaydedilmez, sonraki çalıştırmada tekrar denenir
                 log_sent(s, "dma", [(g.symbol, describe(g, bool(live_times))) for g in to_send])
+                if summary:
+                    log_sent(s, "summary", [(KEY, key_text(day))])
         else:
             print("Gönderilecek uyarı yok.")
         if not dry_run:
@@ -106,4 +126,5 @@ def run(dry_run: bool = False, hold_if_incomplete: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    run(dry_run="--dry-run" in sys.argv, hold_if_incomplete="--hold-if-incomplete" in sys.argv)
+    run(dry_run="--dry-run" in sys.argv, hold_if_incomplete="--hold-if-incomplete" in sys.argv,
+        daily_summary="--daily-summary" in sys.argv)

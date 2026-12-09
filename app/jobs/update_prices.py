@@ -7,17 +7,15 @@ from sqlalchemy import func, select
 from app.db import Price, SessionLocal, init_db
 from app.jobs import err, sym as _sym, syms
 from app.dma import classify, distance_pct, sma
+from app.market import previous_trading_day
 from app.portfolio import tracked_symbols
 from app.providers.tiingo import RateLimited, fetch_history
 
 
 def expected_last_session(now_utc: datetime) -> date:
     """Tiingo'da olması beklenen son kapanış günü. ABD kapanışı ~21:00 UTC; EOD verisi için 23:00 UTC'yi bekleriz.
-    Not: resmi tatiller henüz hesaba katılmıyor (tatilde gereksiz ama zararsız bir yeniden deneme olur)."""
-    d = now_utc.date() if now_utc.hour >= 23 else now_utc.date() - timedelta(days=1)
-    while d.weekday() >= 5:  # Cumartesi/Pazar
-        d -= timedelta(days=1)
-    return d
+    Hafta sonu ve NYSE tatilleri atlanır."""
+    return previous_trading_day(now_utc.date() if now_utc.hour >= 23 else now_utc.date() - timedelta(days=1))
 
 
 def update(symbols: list[str]) -> list[str]:

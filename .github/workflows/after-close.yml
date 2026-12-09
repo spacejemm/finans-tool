@@ -34,7 +34,7 @@ jobs:
         if: github.event.inputs.fundamentals == 'true'
         run: python -m app.jobs.update_fundamentals
       - name: Kapanışlar + DMA uyarıları
-        run: python -m app.jobs.check_alerts ${{ github.event.inputs.final == 'false' && '--hold-if-incomplete' || '' }}
+        run: python -m app.jobs.check_alerts --daily-summary ${{ github.event.inputs.final == 'false' && '--hold-if-incomplete' || '' }}
       - name: Hata bildirimi (Telegram)
         if: ${{ failure() || cancelled() }}
         env:

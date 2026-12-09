@@ -1,7 +1,7 @@
 """Bekçi: işlerin gerçekten çalıştığını verinin tazeliğinden kontrol eder; sorun varsa Telegram'a yazar, yoksa susar.
 Sabah işinin sonunda çalışır (her durumda). İşin hata vermesi ayrıca workflow'lardaki 'Hata bildirimi' adımıyla gelir;
 bu kontrol hatasız ama hiç çalışmamış ya da veri getirmemiş işleri yakalar.
-Not: ABD resmi tatillerini bilmez; tatil ertesi sabah fiyat/canlı fiyat uyarısı yanlış alarm olabilir.
+NYSE tatillerini bilir (app.market); yarım günleri ayrıca ele almaz.
 
 Kullanım:  python -m app.jobs.watchdog            (sorun varsa gönderir)
            python -m app.jobs.watchdog --dry-run  (sadece yazdırır)

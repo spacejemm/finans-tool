@@ -105,6 +105,13 @@ Eklenecek özellikler (onaylandı):
   `app/jobs/morning_news.py` (sabah 09:00 TSİ, sessiz; Pazartesi 72 saat; sınırlar: portföy 2/hisse 15 toplam, takip 1/10,
   gündem 2/kişi 15, makro 12; 3800 karakterde bölünür). `app/jobs/update_macro_news.py` + `macro-news.yml`: Finnhub genel + Fed RSS,
   sembol `@MACRO`/`@FED`, 4 saatte bir (cron-job.org) ve sabah işinde. Ayar gerekirse: kullanıcı geri bildirimiyle desenler.
+- **Sektör adı kararı (kullanıcı):** İngilizce kalabilir, Türkçe sözlüğe gerek yok; yeter ki Yahoo `industry` şirketin gerçek işini
+  doğru göstersin → haftalık öneride birkaç örnekle doğruluk kontrolü (14 Ara mesajında bak).
+- NYSE tatilleri YAPILDI: `app/market.py` kurallarla hesaplar (Paskalya, gözlem kuralları); is_regular_session, expected_last_session,
+  bekçi ve panel tatili bilir. Yarım günler ele alınmaz. (Paket kurulumu izin almadı; `holidays` kullanılmadı.)
+- Gün sonu portföy özeti YAPILDI: `app/daily_summary.py`; kapanış sonrası turda (`--daily-summary`) veri tamamsa günde bir kez,
+  DMA uyarılarıyla aynı mesajda: toplam değer, günlük $/%, S&P 500 (SPY) / Nasdaq 100 (QQQ) kıyası, en çok yükselen/düşen 3.
+  Tekrar engeli: sent_alerts source=summary. Kontrol: 10 Ara gecesi ilk özet geldi mi.
 - Haberler: toplanıyor ama hiçbir yerde gösterilmiyor (günlük özet yapılmadı). 90 günden eskiler silinir (08d0b44), uyarı kaydı 180 gün.
   Kullanıcı sordu "neden kaydediyoruz, haber bildirimi yok". Sıra: bekçi → **haberler**:
   (a) sabah mesajına portföy/takip listesinin son 24 saatteki "önemli" haberleri (başlık + link, en fazla 10);
@@ -128,18 +135,13 @@ Eklenecek özellikler (onaylandı):
 - 14 Ara Pazartesi: haftalık önerinin cron-job.org ile ilk gerçek gönderimi.
 
 ### Yapılacaklar (sırayla)
-1. **Sektör adı sözlüğü** (kullanıcı 4 Ara'da seçti, Claude API yerine): haftalık önerideki Yahoo `industry` (~145 değer, ör. "Recreational Vehicles",
-   "Software - Infrastructure") için Türkçe karşılık tablosu → mesajda Türkçe sektör adı. İngilizce kısa tanım (`short_summary`) kalabilir ya da
-   kaldırılabilir: kullanıcıya örnekle sor. Sözlükte olmayan sektör İngilizce gösterilsin. Kullanıcı: "çok bir şey olursa ben açıp bakarım".
-2. ~~Paneli internete açmak~~ YAPILDI (7 Ara): Render ücretsiz, https://finans-tool.onrender.com, Frankfurt, push'ta otomatik deploy.
-   Start: `uvicorn app.web:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`. Ücretsiz planda 15 dk sonra uyku.
-   Gerekirse: bekçi kontrolü (iş çalışmazsa Telegram'a haber), kendi alan adı (~10 $/yıl).
-3. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık % değişimi
-   (ısı haritası, Telegram) + haftanın sektör haberleri. Haber seçimi/özeti LLM ister; kullanıcı Claude API'ye şimdilik mesafeli
-   (bilanço rakamı ve şirket tanıtımında ücretsiz yolu seçti) → önce LLM'siz sürüm (sadece yüzdeler + Finnhub haber başlıkları) öner.
-4. Günlük özet mesajı (09:00 TSİ + ABD kapanış sonrası), MVP 4. adım.
-5. Fikirler: DMA uyarısında "1 hafta sustur" butonu (buton altyapısı hazır); Telegram'dan takipten çıkarma (kullanıcı sordu, şimdilik panel);
-   tedarikçi/müşteri ilişkisi için LLM; public repoda 60 gün commit olmazsa zamanlanmış işler durur (gerekirse canlı tutma işi).
+1. **Cuma haftalık sektör raporu**: 11 SPDR sektör ETF'inin (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC) haftalık % değişimi
+   (ısı haritası, Telegram) + haftanın sektör/makro haberleri (artık `@MACRO`/`@FED` ve gündem seçimi var; LLM'siz).
+2. **Sektör doğruluğu**: haftalık öneride Yahoo `industry` şirketin gerçek işiyle uyuşuyor mu (İngilizce kalır, sözlük iptal).
+3. Fikirler: DMA uyarısında "1 hafta sustur" butonu (buton altyapısı hazır); Telegram'dan takipten çıkarma (şimdilik panel);
+   tedarikçi/müşteri ilişkisi için LLM.
+- Bitenler: panel internette (Render, https://finans-tool.onrender.com, 7 Ara); günlük özet = sabah haberleri + gün sonu özeti (9 Ara).
+- Düştü: "60 gün commit olmazsa işler durur" (sadece GitHub `schedule` için geçerli; işler cron-job.org'dan dispatch ile başlıyor).
 
 ### 4 Ara 2026'da yapılanlar (özet)
 - Temiz geçmiş force push edildi; repo **public** (Actions logları maskeli: `app/jobs/__init__.py`, sembol/mesaj/hata ayrıntısı yazılmaz).

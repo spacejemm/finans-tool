@@ -9,7 +9,7 @@ from app.market import TR
 
 KEEP_DAYS = 180  # daha eski kayıtlar her yazımda silinir (tablo büyümesin)
 
-SOURCE_TEXT = {"dma": "DMA", "earnings": "Bilanço takvimi", "result": "Bilanço sonucu"}
+SOURCE_TEXT = {"dma": "DMA", "earnings": "Bilanço takvimi", "result": "Bilanço sonucu", "summary": "Gün sonu özeti"}
 
 
 def log_sent(s, source: str, items: list[tuple[str, str]]) -> None:
