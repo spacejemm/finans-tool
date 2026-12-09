@@ -124,15 +124,17 @@ Eklenecek özellikler (onaylandı):
 - **Gece seansı maddesi düştü** (kullanıcı: 23/5 artık normal, konuşulmuştu); DMA normal seans kapanışıyla devam.
 
 ### Önce kontrol et (yeni oturumun ilk işi)
-- **cron-job.org gece turları:** 8 Ara gecesi Kapanış sonrası 4 tur `workflow_dispatch` ile çalıştı mı, girdiler (final/fundamentals)
-  kabul edildi mi, DMA mesajı tek mesaj olarak geldi mi? `gh run list --event workflow_dispatch`. Hata olursa cron-job.org e-posta atar.
-  Gün içinde DMA turları 15 dk'da bir düzenli mi? (Kurulum: `scripts/setup_cronjobs.py`, anahtarlar `.env`: CRONJOB_API_KEY, GH_DISPATCH_TOKEN.)
-- **Render paneli:** https://finans-tool.onrender.com — son push'lar (Özet/Geniş/Temel, Özet dar tablo 7f9f870) yayına girdi mi;
-  kullanıcı Özet görünümünü beğenmezse Durum sütununu sona almak alternatif.
-- **Bilanço sonucu mesajları:** AVAV (8 Ara amc), AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc). Mesaj geldi mi, düzenlendi mi?
-  `earnings_results` tablosunda announced_at → eps_at / rev_at farkı = Finnhub/Yahoo gecikmesi. Yetersizse Claude API ile bültenden okuma.
-- **43 sembolün fiyat geçmişi doldu mu?** (DDOG, NOW, ORCL, QQQ, SPY, TSLA, TSM…) Tiingo 50/saat; gece turlarında dolmalı.
-- 14 Ara Pazartesi: haftalık önerinin cron-job.org ile ilk gerçek gönderimi.
+9 Ara'da çok şey yayına girdi; ilk gerçek çalışmalarını kontrol et (`gh run list -L 40`, panelde "Son uyarılar"):
+- **Seans içi DMA (10 Ara):** anlık mesaj sayısı azaldı mı (sadece %1+ kesişmeler)? Kıl payı/kritikler kapanış mesajında mı geldi?
+- **Gün sonu özeti (9→10 Ara gecesi, 02:20-05:20 TSİ):** geldi mi, sessiz miydi, rakamlar panelle tutuyor mu, tek sefer mi?
+- **Sabah haberleri (10 Ara 09:00 TSİ):** mesaj geldi mi, bölündü mü, link/HTML hatası var mı; kullanıcının haber geri bildirimi.
+- **Makro haberler:** `macro-news.yml` 4 saatte bir çalışıyor mu (`@MACRO`/`@FED` satırları artıyor mu)?
+- **Bekçi:** sabah işinin sonunda sessiz mi (sorun yoksa mesaj yok)? Hata adımı gerçek bir hatada henüz görülmedi.
+- **Haftalık sektör raporu (12 Ara Cmt 10:00 TSİ):** ilk gönderim; portföy haftalık satırı ve makro bölümü dolu mu?
+- **Bilanço sonucu mesajları:** AVGO (9 Ara amc), CIEN (10 Ara bmo), PL (10 Ara amc): geldi mi, rakamlarla düzenlendi mi, sesli miydi?
+- **14 Ara Pazartesi:** haftalık öneri ilk cron-job.org gönderimi + Yahoo sektörlerinin doğruluğu.
+- Bilgi: cron-job.org turları 9 Ara'da düzenli çalışıyordu (DMA 15 dk, butonlar 15 dk). Fiyat geçmişi: DRAM, EUV, NASA, SKHY, SPCX
+  200 günden kısa (yeni halka arz; SMA200 yok, normal).
 
 ### Yapılacaklar (sırayla)
 1. ~~Cuma haftalık sektör raporu~~ YAPILDI (9 Ara): `app/weekly_report.py`, `app/jobs/weekly_sectors.py`, `weekly-sectors.yml`;
