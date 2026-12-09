@@ -83,6 +83,16 @@ Eklenecek özellikler (onaylandı):
   (±%3, bilanço tepkisi). Önce ücretsiz Finnhub'ın gece fiyatı verip vermediğini test et (8 Ara sabahı).
 - Dağınıklık konuşuldu: servis sayısı değil, sessiz arıza risk. Öneri: işler çalışmazsa Telegram'a haber veren bekçi kontrolü.
 
+### 9 Ara 2026: seans içi DMA gürültüsü
+- Kullanıcı "saatten bağımsız, tek hisselik bildirimler" sordu. Arıza yoktu: seans içi anlık DMA uyarılarıydı. Ama o gün 7 kesişmenin
+  5'i (COHR, MGV, RKLB, VYM, MRK) gün içinde geri dönmüştü → gürültü.
+- **Karar (kullanıcı seçti):** seansta sadece ortalamayı en az %1 farkla kesenler anında gider (`LIVE_CROSS_MIN_PCT`); "kritik" yakınlık ve
+  kıl payı kesişmeler durum değiştirmeden kapanış sonrası tek mesaja kalır (cda731c).
+- Kontrol: 10 Ara seansında anlık mesaj sayısı azaldı mı, kapanış mesajında bekletilenler geldi mi?
+- Öneri listesi kullanıcıya sunuldu (cevap bekliyor): gönderilen uyarı kaydı (alert_log) + panelde "son uyarılar"; bekçi kontrolü;
+  Render uyku (ilk açılış ~30 sn) için cron-job.org ping; önem derecesine göre sessiz Telegram bildirimi; mevcut liste (sektör sözlüğü,
+  Cuma sektör raporu, günlük özet).
+
 ### Önce kontrol et (yeni oturumun ilk işi)
 - **cron-job.org gece turları:** 8 Ara gecesi Kapanış sonrası 4 tur `workflow_dispatch` ile çalıştı mı, girdiler (final/fundamentals)
   kabul edildi mi, DMA mesajı tek mesaj olarak geldi mi? `gh run list --event workflow_dispatch`. Hata olursa cron-job.org e-posta atar.
