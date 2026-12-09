@@ -2,10 +2,12 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.db import SentAlert
 from app.market import TR
+
+KEEP_DAYS = 180  # daha eski kayıtlar her yazımda silinir (tablo büyümesin)
 
 SOURCE_TEXT = {"dma": "DMA", "earnings": "Bilanço takvimi", "result": "Bilanço sonucu"}
 
@@ -15,6 +17,7 @@ def log_sent(s, source: str, items: list[tuple[str, str]]) -> None:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     for sym, text in items:
         s.add(SentAlert(sent_at=now, source=source, symbol=sym, text=text[:200]))
+    s.execute(delete(SentAlert).where(SentAlert.sent_at < now - timedelta(days=KEEP_DAYS)))
 
 
 @dataclass
