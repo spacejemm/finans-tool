@@ -22,3 +22,14 @@ jobs:
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Hata bildirimi (Telegram)
+        if: ${{ failure() || cancelled() }}
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # Bağımlılık yok (curl): kurulum adımı bozulsa da çalışır.
+        run: >-
+          curl -sS -o /dev/null --retry 3 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage"
+          --data-urlencode "chat_id=${TG_CHAT}"
+          --data-urlencode "text=⚠️ finanstool · '${GITHUB_WORKFLOW}' işi hata verdi. Ayrıntı: ${RUN_URL}"

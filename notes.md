@@ -94,7 +94,11 @@ Eklenecek özellikler (onaylandı):
 - (1) YAPILDI: `sent_alerts` tablosu + `app/alert_log.py`; DMA, bilanço takvimi ve bilanço sonucu (ilk mesaj) gönderilince yazılır;
   panelde "Son uyarılar · 7 gün". Panel açıklamaları yeni DMA kuralına göre düzeltildi.
 - (3) YAPILDI: cron-job.org "finans · Panel uyanık tut", 10 dk'da bir GET /health, 04-22 UTC (07:00-01:59 TSİ), ~590 saat/ay
-  (Render ücretsiz 750 saat). Sırada (2) bekçi.
+  (Render ücretsiz 750 saat).
+- (2) YAPILDI: bekçi. (a) Her workflow'un sonunda `failure() || cancelled()` ise curl ile Telegram'a "X işi hata verdi" + run linki
+  (bağımlılıksız). (b) `app/jobs/watchdog.py`, sabah işinin sonunda (always): kapanış fiyatı eksik hisse, son seansta canlı fiyat,
+  36 saatte haber, 30 saatte bilanço takvimi; sorun yoksa susar. Tatil ertesi yanlış alarm verebilir. 15 dk'lık işler (DMA, butonlar)
+  kalıcı bozulursa her turda mesaj atar (bilerek: gerçek arıza). Hata adımı gerçek bir hatayla henüz denenmedi.
 - Haberler: toplanıyor ama hiçbir yerde gösterilmiyor (günlük özet yapılmadı). 90 günden eskiler silinir (08d0b44), uyarı kaydı 180 gün.
   Kullanıcı sordu "neden kaydediyoruz, haber bildirimi yok". Sıra: bekçi → **haberler**:
   (a) sabah mesajına portföy/takip listesinin son 24 saatteki "önemli" haberleri (başlık + link, en fazla 10);
